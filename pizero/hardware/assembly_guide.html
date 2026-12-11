@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashduck改造 組み立て説明書</title>
+<meta name="claude:search" content="Raspberry Pi Zero 2WとPCA9685で動かす机上ロボット鴨Flashduckの改造版組み立て説明書。印刷ファイル、部品チェックリスト、ピン配線図、画像付きの10ステップ手順をまとめた、組み立てキットの取扱説明書のようなページ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap">
+<style>
+/* VOICE everyday maker manual: clear, friendly, exact
+   IDEA a printed kit instruction booklet: big numbered steps, part callouts in colour
+   PICTURE rendered 3D views of each step, current parts in filament orange
+   COLOUR white paper, ink, filament orange #ff6a13 leads, part colours as a key
+   TYPE Zen Kaku Gothic New 900 for numbers and titles + Noto Sans JP
+   LAYOUT hero title + render; steps as image/text rows; phone stacks image over text */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141518);--ink:light-dark(#16181d,#eceae6);--mute:light-dark(#5c6068,#a5a7ad);--line:light-dark(#e3e3e6,#2c2e33);--card:light-dark(#f6f5f3,#1c1d21);--or:#ff6a13;--orbg:light-dark(#fff1e8,#2a1c12);--pi:#1f8c48;--pca:#2f5fd0;--amp:#9b3fa0;--mic:#c9a400;--usb:#3c9c4d;--pw:#d8342a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.15;letter-spacing:-.01em;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+img{max-width:100%;display:block}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--or);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero h1{font-size:clamp(32px,4.6vw,52px);font-weight:900}
+.hero p{font-size:17px;max-width:34em;margin:16px 0 0}
+.paper{background:#fff;border-radius:18px;padding:10px}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.facts span{background:rgba(255,255,255,.18);border-radius:999px;padding:6px 14px;font-weight:600;white-space:nowrap}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <h1>Flashduck Pi Zero改造版<br>組み立て説明書</h1>
+   <p>純正ボードをRaspberry Pi Zero 2WとPCA9685に置き換えます。電子部品はすべて頭の中に入り、印刷し直すのは頭の底板と新しい棚だけです。</p>
+   <div class="facts"><span>サーボ MG90S × 6</span><span>新規パーツ 3点</span><span>ネジはすべてM2</span></div>
+  </div>
+  <div class="paper"><img src="images/step_hero.jpg" alt="完成したFlashduckの3Dレンダー" width="880" height="600"></div>
+ </div>
+</header>
+
+<style>
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .row{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);max-width:1280px;margin:0 auto}
+nav.toc a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;background:var(--card);font-weight:600;font-size:14px}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--orbg);color:var(--or);outline:none}
+@media(max-width:900px){nav.toc{position:static}}
+</style>
+<nav class="toc" aria-label="目次"><div class="row">
+ <a href="#layout">頭の中の配置</a><a href="#files">印刷ファイル</a><a href="#parts">部品と工具</a><a href="#wiring">配線図</a><a href="#steps">組み立て手順</a><a href="#check">動作確認</a>
+</div></nav>
+
+<style>
+.sec h2{font-size:clamp(26px,3.2vw,36px);font-weight:900;margin-bottom:8px}
+.sec .lead{color:var(--mute);max-width:42em;margin:0 0 24px}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center}
+.zones{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.zones li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;background:var(--card);border-radius:12px;padding:12px 14px}
+.dot{width:14px;height:14px;border-radius:4px;margin-top:6px}
+.zones b{display:block}
+@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sec" id="layout"><div class="wrap">
+ <h2>頭の中は2段構成</h2>
+ <p class="lead">棚の上にPCA9685とスピーカー、棚の下にPi Zero 2Wを吊るします。外装・首とぶつからないこと、外装を上からかぶせられることを3Dデータで確認済みです。</p>
+ <div class="layout">
+  <div class="paper" style="background:var(--card)"><img src="images/step_s_top.jpg" alt="底板と棚に部品を載せたレンダー" width="880" height="600"></div>
+  <ul class="zones">
+   <li><span class="dot" style="background:var(--pca)"></span><span><b>棚の上・左：PCA9685</b>サーボ6個をつなぐドライバー</span></li>
+   <li><span class="dot" style="background:#333"></span><span><b>棚の上・右：スピーカー</b>両面テープで固定</span></li>
+   <li><span class="dot" style="background:var(--pi)"></span><span><b>棚の下：Pi Zero 2W</b>スペーサーで逆さに吊るす（首の上の隙間）</span></li>
+   <li><span class="dot" style="background:var(--amp)"></span><span><b>底板の前・右：アンプ</b>MAX98357A</span></li>
+   <li><span class="dot" style="background:var(--mic)"></span><span><b>底板の前・左：マイク</b>INMP441</span></li>
+   <li><span class="dot" style="background:var(--usb)"></span><span><b>底板の後ろ：USB-C</b>差込口は頭の底から下向き</span></li>
+   <li><span class="dot" style="background:#1e5c3c"></span><span><b>顔の裏：カメラ</b>元は目の画面が入る窓。レンズが目の位置に来る</span></li>
+  </ul>
+ </div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+.tag{display:inline-block;background:var(--orbg);color:var(--or);border-radius:6px;padding:1px 8px;font-weight:600;font-size:13px;white-space:nowrap}
+.file{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+.alt{margin-top:18px;background:var(--card);border-radius:12px;padding:14px 16px}
+.alt ul{margin:6px 0 0;padding-left:1.2em}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}}
+</style>
+<section class="band sec" id="files" style="background:var(--card)"><div class="wrap">
+ <h2>印刷するのは変換した3MF 1つだけ</h2>
+ <p class="lead">MakerWorldからダウンロードした元の3MFを、<span class="file">tools/make_pizero_3mf.py</span> で改造版に変換し、Bambu Studioで開いてスライスします。どのパーツもサポートなし、置いた向きのままで印刷できます。</p>
+ <div class="scroll"><table>
+  <thead><tr><th>プレート</th><th>中身</th><th>変更</th></tr></thead>
+  <tbody>
+   <tr><td>1</td><td>首、脚 × 2</td><td>元のまま</td></tr>
+   <tr><td>2</td><td>足 × 2、目のリング</td><td>元のまま</td></tr>
+   <tr><td>3</td><td>胴体、頭の外装（前・後）、顔、カバー × 2</td><td>元のまま</td></tr>
+   <tr><td>4</td><td>頭の底板（くちばし）、下あご（口）、基板棚、Piスペーサー × 4</td><td><span class="tag">底板を差し替え</span> <span class="tag">棚とスペーサーを追加</span></td></tr>
+  </tbody>
+ </table></div>
+ <div class="alt"><b>新規パーツのSTL</b>（stl/ フォルダ）
+  <ul><li class="file">Flashduck_electronics_deck_v2.stl</li><li class="file">Flashduck_Pi_spacers_4mm_x4.stl</li></ul>
+ </div>
+</div></section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.cols h3{font-size:18px;margin-bottom:8px}
+.chk{list-style:none;margin:0;padding:0}
+.chk label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chk input{width:20px;height:20px;margin-top:3px;accent-color:var(--or);flex:none}
+.chk input:checked+span{color:var(--mute);text-decoration:line-through}
+.count{font-weight:600;color:var(--or)}
+.reset{margin-top:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 16px;font:inherit;min-height:44px;cursor:pointer}
+.reset:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sec" id="parts"><div class="wrap">
+ <h2>部品と工具 <span class="count" id="cnt"></span></h2>
+ <p class="lead">揃ったものにチェックを入れてください。チェックはこのブラウザに保存されます。</p>
+ <div class="cols" id="chk"></div>
+ <button class="reset" id="reset" type="button">チェックをすべて外す</button>
+</div></section>
+
+<style>
+.pins{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;background:#1a1b1f;padding:12px;border-radius:14px}
+.pin{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:600 11px/1 "Noto Sans JP",sans-serif;color:#8a8d94;background:#2b2d33}
+.pin.on{color:#fff}
+.pinwrap{max-width:760px}
+.pinnote{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:6px}
+.wires{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.mod{border-radius:14px;background:var(--card);padding:14px 16px;border-left:6px solid var(--c)}
+.mod h3{font-size:17px;margin-bottom:6px}
+.mod table{font-size:14px}
+.mod td{padding:6px 4px}
+.mod td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.warn{margin-top:20px;background:var(--orbg);border-radius:12px;padding:12px 16px}
+@media(max-width:760px){.wires{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.pins{grid-template-columns:repeat(2,44px);justify-content:center;grid-auto-flow:row}.pin{font-size:12px}}
+</style>
+<section class="band sec" id="wiring" style="background:var(--card)"><div class="wrap">
+ <h2>配線は14ピン、はんだ付けで直結</h2>
+ <p class="lead">Piは棚の下に吊るすため、ピンヘッダーは付けずに線を直接はんだ付けします。色付きのピンが使うピンで、番号は基板の刻印どおりです。</p>
+ <div class="pinwrap"><div class="pins" id="pins" role="img" aria-label="Pi Zero 2Wの40ピンのうち使用する14ピン"></div>
+  <div class="pinnote"><span>1番ピン（四角いパッド）側</span><span>40番ピン側</span></div></div>
+ <div class="wires" id="wires"></div>
+ <div class="warn"><b>電源の注意：</b>USB-C基板の5VはPiの2番ピンに直接入ります。Piの保護回路を通らないので、PD対応の昇圧品などで5V以上が来ないようにしてください。通電前にテスターで＋と−を確認します。</div>
+</div></section>
+
+<style>
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center;border-top:1px solid var(--line);padding-top:22px}
+.step.noimg{grid-template-columns:minmax(0,1fr)}
+.num{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--or);color:#fff;font:900 26px/1 "Zen Kaku Gothic New",sans-serif;margin-bottom:10px}
+.step h3{font-size:clamp(20px,2.4vw,26px);font-weight:900;margin-bottom:8px}
+.step ul{margin:0;padding-left:1.2em}
+.step li{margin:4px 0}
+.shot{background:var(--card);border-radius:16px;overflow:hidden}
+.shot img{width:100%;height:auto;mix-blend-mode:multiply}
+:root[data-theme=dark] .shot{background:#e9e8e6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .shot{background:#e9e8e6}}
+.hint{color:var(--mute);font-size:14px;margin-top:8px}
+@media(max-width:760px){.step{grid-template-columns:minmax(0,1fr)}.step .shot{order:-1}}
+</style>
+<section class="band sec" id="steps"><div class="wrap">
+ <h2>組み立て手順</h2>
+ <p class="lead">画像のオレンジ色・カラーの部品が、そのステップで取り付けるものです。灰色は取り付け済みの部品です。</p>
+ <ol class="steps">
+  <li class="step noimg"><div><span class="num">1</span><h3>先にはんだ付けを済ませる</h3><ul>
+   <li>USB-C基板：5.1kΩ抵抗を、CC1–GND間とCC2–GND間に1本ずつ付ける</li>
+   <li>アンプとマイク：付属のピンを付ける（線を直付けしてもOK）</li>
+   <li>Pi：上の配線図の14ピンに、10〜12cmの線を直接はんだ付けする</li></ul>
+   <p class="hint">Piの線は棚の窓から上に通すので、少し長めにしておくと楽です。</p></div></li>
+  <li class="step noimg"><div><span class="num">2</span><h3>机の上で動作確認</h3><ul>
+   <li>microSDにRaspberry Pi OSを書き込み、I2CとI2Sを有効にする</li>
+   <li>PCA9685でサーボを1個ずつ動かす</li>
+   <li>全サーボを<b>中立位置</b>に合わせてから組み込む：脚・足は90°、首は135°（正面）、口は45°（閉じた位置）。<code>python3 -m flashduck_pi neutral</code> で保持できる</li></ul></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_body.jpg" alt="脚・胴体・首を組んだ状態" width="880" height="600" loading="lazy"></div><div><span class="num">3</span><h3>脚・胴体・首を組む</h3><ul>
+   <li>公式の組み立て動画どおりに、MG90Sを入れて組む</li>
+   <li>サーボ用の穴は25.7×13.5mmで、MG90S（22.8×12.2mm）がそのまま入る</li>
+   <li>ホーンはサーボを中央にしたまま取り付ける</li></ul>
+   <p class="hint">最初に脚を1本だけ組んで、ネジ穴とホーンの合いを確かめると安心です。</p></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_plate.jpg" alt="底板にUSB-C基板、アンプ、マイクを付けた状態" width="880" height="600" loading="lazy"></div><div><span class="num">4</span><h3>底板に小物を付ける</h3><ul>
+   <li><b style="color:var(--usb)">USB-C基板</b>：後ろの壁に沿って立て、差込口を底の穴に合わせてテープか接着剤で固定</li>
+   <li><b style="color:var(--amp)">アンプ</b>：前側の右に両面テープ</li>
+   <li><b style="color:var(--mic)">マイク</b>：前側の左に両面テープ</li></ul></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_pi.jpg" alt="棚の裏にPiをスペーサーで吊るした状態" width="880" height="600" loading="lazy"></div><div><span class="num">5</span><h3>Piを棚の裏に吊るす</h3><ul>
+   <li>先にカメラのケーブルをPiに挿しておく</li>
+   <li>下から M2ネジ → Pi → スペーサー → 棚 の順に重ね、上からM2ナットで留める</li>
+   <li>Piの部品面を棚側に向ける</li></ul></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_deck.jpg" alt="棚を底板の柱に固定した状態" width="880" height="600" loading="lazy"></div><div><span class="num">6</span><h3>棚を柱に固定する</h3><ul>
+   <li>M2ネジ4本で、底板の4本の柱に留める</li>
+   <li>前側の2本はこのあとPCA9685とスピーカーで隠れるので、必ず先に締める</li></ul></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_top.jpg" alt="棚の上にPCA9685とスピーカーを載せた状態" width="880" height="600" loading="lazy"></div><div><span class="num">7</span><h3>PCA9685とスピーカーを載せる</h3><ul>
+   <li><b style="color:var(--pca)">PCA9685</b>：M2ネジで棚の柱に固定（穴間隔56×19mmで設計。実物と違えば連絡を）</li>
+   <li>スピーカー：PCA9685の隣に両面テープで固定</li>
+   <li>サーボのケーブルは、首の穴と棚の細いすき間からPCA9685へ。<b>4番=左脚、5番=右脚、6番=左足、7番=右足、8番=首、9番=口</b></li></ul></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_cam.jpg" alt="顔の裏のくぼみにカメラを入れた断面" width="880" height="600" loading="lazy"></div><div><span class="num">8</span><h3>カメラを顔の裏に入れる</h3><ul>
+   <li>顔の裏にある30mm角のくぼみ（元は1.54インチの目の画面用）に、25×24mmのカメラ基板を入れる</li>
+   <li>レンズを直径15mmの穴に合わせ、テープで固定する</li></ul></div></li>
+  <li class="step"><div class="shot"><img src="images/step_s_close.jpg" alt="頭の外装をかぶせた完成状態" width="880" height="600" loading="lazy"></div><div><span class="num">9</span><h3>頭の外装をかぶせる</h3><ul>
+   <li>前後の外装を上からかぶせて閉じる</li>
+   <li>ケーブルを挟んでいないか、首を回して引っかからないかを確認する</li>
+   <li>USB-Cは頭の下から挿すので、L字型ケーブルが便利</li></ul></div></li>
+  <li class="step noimg"><div><span class="num">10</span><h3>ソフトを入れて動かす</h3><ul>
+   <li>リポジトリの <code>pizero/software</code> をPiにコピーし、<code>sudo ./install.sh</code> を実行</li>
+   <li>スマホで <code>http://Piのアドレス:8080</code> を開くと、移動・動作・トリム調整ができる</li>
+   <li>口は45〜60°、首は45〜180°の範囲から出ないようにソフト側で制限している</li></ul></div></li>
+ </ol>
+</div></section>
+
+<style>
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.box{background:var(--card);border-radius:14px;padding:16px 18px}
+.box h3{font-size:18px;margin-bottom:6px}
+.box ul{margin:0;padding-left:1.2em}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:760px){.checks{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sec" id="check" style="background:var(--card)"><div class="wrap">
+ <h2>動作確認と注意点</h2>
+ <div class="checks">
+  <div class="box" style="background:var(--bg)"><h3>電源を入れる前に</h3><ul>
+   <li>USB-Cの＋と−がPCA9685のV+／GND、Piの2番／6番に合っているかテスターで確認</li>
+   <li>PCA9685の「VCC」はPiの3.3V。サーボ用5Vは緑の端子台（V+）へ</li>
+   <li>モバイルバッテリーは1ポートで3A出るもの</li></ul></div>
+  <div class="box" style="background:var(--bg)"><h3>動きが不安定なとき</h3><ul>
+   <li>サーボが一斉に動いてPiが再起動する → 電源線を太く短くし、入口に1000µFのコンデンサーを追加</li>
+   <li>プログラムで全サーボを同時に急に動かさない</li>
+   <li>MG90Sにはクラッチがないので、転倒させない・手で脚を回さない</li></ul></div>
+ </div>
+ <footer style="margin-top:24px">底板と棚は元のFlashduck（ShanmaoTech、MakerWorld）の改造です。元作品のライセンスにより、改造版の公開はMakerWorld上で元作品を明記する場合に限られ、商用利用はできません。</footer>
+</div></section>
+
+<script>
+{
+const parts=[
+ ['電子部品',['Raspberry Pi Zero 2W','microSDカード（16GB以上）','Piカメラ（Pi Zero用ケーブル付き）','MG90S × 6','PCA9685 サーボドライバー','MAX98357A アンプ','INMP441 マイク','スピーカー 3W 4Ω（44×31×15mm）','USB-C基板 ＋ 5.1kΩ抵抗 × 2','モバイルバッテリー（1ポート3A）','USB-Cケーブル（L字型推奨）']],
+ ['ネジ・小物',['M2ネジ 6〜10mm × 16本ほど','M2ナット × 4','両面テープ（厚手）','細めのより線']],
+ ['工具',['温度調節付きはんだごて','ヤニ入りはんだ 0.6mm','フラックス','ニッパー','ワイヤーストリッパー','精密ドライバー','テスター']]];
+const KEY='flashduck-parts-v1';let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
+const chk=document.getElementById('chk'),cnt=document.getElementById('cnt');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+chk.innerHTML=parts.map(([h,items],g)=>`<div><h3>${esc(h)}</h3><ul class="chk">${items.map((t,i)=>{const id=`p${g}-${i}`;return `<li><label for="${id}"><input type="checkbox" id="${id}" ${saved[id]?'checked':''}><span>${esc(t)}</span></label></li>`}).join('')}</ul></div>`).join('');
+const total=parts.reduce((a,p)=>a+p[1].length,0);
+const upd=()=>{const n=chk.querySelectorAll('input:checked').length;cnt.textContent=`${n} / ${total}`};
+chk.addEventListener('change',e=>{if(e.target.type!=='checkbox')return;saved[e.target.id]=e.target.checked;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(err){}upd()});
+document.getElementById('reset').addEventListener('click',()=>{saved={};chk.querySelectorAll('input').forEach(i=>i.checked=false);try{localStorage.removeItem(KEY)}catch(err){}upd()});
+upd();
+const C={pw:'var(--pw)',gnd:'#555a63',pca:'var(--pca)',amp:'var(--amp)',mic:'var(--mic)',both:'linear-gradient(135deg,var(--amp) 50%,var(--mic) 50%)'};
+const use={1:'pca',2:'pw',3:'pca',4:'amp',5:'pca',6:'gnd',9:'gnd',12:'both',14:'gnd',17:'mic',20:'gnd',35:'both',38:'mic',40:'amp'};
+const pins=document.getElementById('pins');
+const narrow=matchMedia('(max-width:560px)');
+const drawPins=()=>{const order=[];if(narrow.matches){for(let i=1;i<=40;i++)order.push(i)}else{for(let i=2;i<=40;i+=2)order.push(i);for(let i=1;i<=39;i+=2)order.push(i)}
+ pins.innerHTML=order.map(n=>{const u=use[n];return `<div class="pin${u?' on':''}" style="${u?'background:'+C[u]:''}" title="${n}番">${n}</div>`}).join('')};
+drawPins();narrow.addEventListener('change',drawPins);
+const mods=[
+ ['USB-C基板（電源の入口）','var(--usb)',[['VBUS（5V）','Pi 2番 ＋ PCA9685 V+'],['GND','Pi 6番 ＋ PCA9685 GND']]],
+ ['PCA9685','var(--pca)',[['VCC','1番（3.3V）'],['SDA','3番'],['SCL','5番'],['GND','9番'],['V+／GND（端子台）','USB-Cから'],['サーボ 4〜9ch','左脚・右脚・左足・右足・首・口']]],
+ ['MAX98357A アンプ','var(--amp)',[['VIN','4番（5V）'],['GND','14番'],['BCLK','12番 ※マイクと共有'],['LRC','35番 ※マイクと共有'],['DIN','40番']]],
+ ['INMP441 マイク','var(--mic)',[['VDD','17番（3.3V）'],['GND','20番'],['SCK','12番'],['WS','35番'],['SD','38番'],['L/R','GNDへ']]]];
+document.getElementById('wires').innerHTML=mods.map(([n,c,rows])=>`<div class="mod" style="--c:${c}"><h3>${esc(n)}</h3><table><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`).join('');
+}
+</script>
+</body>
+</html>

@@ -27,7 +27,8 @@ pizero/
     images/                         説明書の画像
   software/
     flashduck_pi/           モーション制御 + Web コンソール
-    install.sh              Pi 用インストーラー
+    install.sh              Pi 用インストーラー（手動インストール用）
+  image/                    SD カード用イメージのビルドスクリプト（CI で使用）
     tests/                  シミュレーターでの動作テスト
 ```
 
@@ -97,7 +98,18 @@ USB-C 基板の CC1・CC2 と GND の間に 5.1 kΩ を 1 本ずつ付けると�
 
 `software/flashduck_pi` は公式ファームの `flashduck_movements.cc`（Otto 系の発振器歩行）と `flashduck_controller.cc`（動作キュー、鴨の動作）を Python に移植したものです。角度・位相・制限値は公式と同じなので、公式の歩き方の調整値がそのまま使えます。
 
-### インストール（Pi 上で）
+### 書き込むだけで起動するイメージ（おすすめ）
+
+GitHub Actions（`.github/workflows/pizero-image.yml`）が、Raspberry Pi OS Lite (64-bit) にこのソフトと設定を入れた SD カード用イメージを作ります。`pizero/software` か `pizero/image` を変更して push すると自動でビルドされ、`pizero-v*` のタグを付けると Releases にも置かれます。
+
+1. GitHub の **Actions → Pi Zero image** の最新の実行から `flashduck-pizero-image` をダウンロード（タグ版は **Releases**）
+2. Raspberry Pi Imager で「カスタムイメージを使う」→ `flashduck-*.img.xz` を選ぶ
+3. 「OS のカスタマイズ」で Wi-Fi、ユーザー名、SSH を設定して書き込む（ホスト名は `flashduck` のままにすると下のアドレスで開ける）
+4. Pi に挿して電源を入れ、1〜2 分待ってスマホで `http://flashduck.local:8080` を開く
+
+イメージに入っているもの：I2C と I2S 音声（googlevoicehat オーバーレイ）の有効化、`/opt/flashduck` のソフト、自動起動のサービス（専用ユーザー `flashduck`、設定は `/var/lib/flashduck/config.json`）。どの OS とコミットから作ったかは、SD カードの boot 領域の `flashduck-build.txt` に書かれています。
+
+### 手動インストール（既存の Raspberry Pi OS に入れる場合）
 
 ```bash
 git clone <このリポジトリ>

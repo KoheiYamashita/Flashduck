@@ -100,14 +100,34 @@ USB-C 基板の CC1・CC2 と GND の間に 5.1 kΩ を 1 本ずつ付けると�
 
 ### 書き込むだけで起動するイメージ（おすすめ）
 
-GitHub Actions（`.github/workflows/pizero-image.yml`）が、Raspberry Pi OS Lite (64-bit) にこのソフトと設定を入れた SD カード用イメージを作ります。`pizero/software` か `pizero/image` を変更して push すると自動でビルドされ、`pizero-v*` のタグを付けると Releases にも置かれます。
+GitHub Actions（`.github/workflows/pizero-image.yml`）が、Raspberry Pi OS Lite (64-bit) にこのソフトと設定を入れた SD カード用イメージを作ります。`pizero/software` か `pizero/image` を変更して push すると自動でビルドされ、`pizero-v*` のタグを付けると Releases に置かれます。
 
-1. GitHub の **Actions → Pi Zero image** の最新の実行から `flashduck-pizero-image` をダウンロード（タグ版は **Releases**）
-2. Raspberry Pi Imager で「カスタムイメージを使う」→ `flashduck-*.img.xz` を選ぶ
-3. 「OS のカスタマイズ」で Wi-Fi、ユーザー名、SSH を設定して書き込む（ホスト名は `flashduck` のままにすると下のアドレスで開ける）
-4. Pi に挿して電源を入れ、1〜2 分待ってスマホで `http://flashduck.local:8080` を開く
+**Raspberry Pi Imager は 2.x 系を使ってください**（公式サイトの AppImage など）。Ubuntu の `apt` で入る 1.8.5 は、今の Raspberry Pi OS（Trixie）に Wi-Fi やユーザーの設定を書き込めません。
 
-イメージに入っているもの：I2C と I2S 音声（googlevoicehat オーバーレイ）の有効化、`/opt/flashduck` のソフト、自動起動のサービス（専用ユーザー `flashduck`、設定は `/var/lib/flashduck/config.json`）。どの OS とコミットから作ったかは、SD カードの boot 領域の `flashduck-build.txt` に書かれています。
+#### Releases から（いちばん簡単）
+
+1. Releases の最新版から `flashduck.rpi-imager-manifest` をダウンロード
+2. ダブルクリックで Imager 2 が開く（開かなければ Imager の「アプリの設定」→「コンテンツリポジトリ」→「カスタムファイルを使う」で選ぶ）
+3. デバイス「Raspberry Pi Zero 2 W」→ OS「Flashduck (Pi Zero 2W)」→ SD カードを選ぶ
+4. カスタマイズ画面でホスト名（`flashduck` 推奨）、ユーザー、Wi-Fi（2.4 GHz）、SSH を設定して書き込む
+
+イメージ本体は Imager が自動でダウンロードします。
+
+#### Actions のビルド結果（タグなし）から
+
+1. Actions → Pi Zero image の実行から `flashduck-pizero-image` をダウンロードして展開
+2. 同じフォルダで `python3 make_manifest.py --image flashduck-pizero.img.xz` を実行（`flashduck-pizero.rpi-imager-manifest` ができる）
+3. できたファイルを Imager 2 で開き、上と同じ手順で書き込む
+
+Imager で `.img.xz` を「カスタムイメージを使う」で直接選ぶと、カスタマイズ画面が出ません（Imager 2 は形式が分からないイメージを設定しない仕様）。必ずマニフェスト経由で開いてください。
+
+#### Imager のカスタマイズを使わずに設定する
+
+書き込み後の SD カードの `bootfs` にある `network-config`（Wi-Fi）、`user-data`（ユーザー、SSH、ホスト名）を直接編集しても設定できます。一度起動したカードを設定し直すときは、`meta-data` の `instance-id` を別の値に変えてください。
+
+その後、Pi に挿して電源を入れ、3〜5 分待ってスマホで `http://flashduck.local:8080` を開きます（Android で開けない場合はルーターの管理画面で IP アドレスを調べる）。
+
+イメージに入っているもの：I2C と I2S 音声（googlevoicehat オーバーレイ）の有効化、`/opt/flashduck` のソフト、自動起動のサービス（専用ユーザー `flashduck`、設定は `/var/lib/flashduck/config.json`）。どの OS とコミットから作ったかは、`bootfs` の `flashduck-build.txt` に書かれています。
 
 ### 手動インストール（既存の Raspberry Pi OS に入れる場合）
 

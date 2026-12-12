@@ -87,8 +87,11 @@ sync
 cleanup
 trap - EXIT
 
-# 5. Compress.
+# 5. Record the uncompressed size/checksum (for the Imager manifest), then compress.
 mv "$IMG" "$OUT/$NAME.img"
+EXTRACT_SIZE="$(stat -c %s "$OUT/$NAME.img")"
+EXTRACT_SHA256="$(sha256sum "$OUT/$NAME.img" | cut -d' ' -f1)"
+printf '{"extract_size": %s, "extract_sha256": "%s"}\n' "$EXTRACT_SIZE" "$EXTRACT_SHA256" > "$OUT/$NAME.img-info.json"
 xz -T0 -6 "$OUT/$NAME.img"
 (cd "$OUT" && sha256sum "$NAME.img.xz" > "$NAME.img.xz.sha256")
 ls -lh "$OUT"

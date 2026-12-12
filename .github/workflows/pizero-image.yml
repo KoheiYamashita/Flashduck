@@ -37,6 +37,22 @@ jobs:
           IMAGE_NAME: flashduck-${{ github.ref_name }}
         run: sudo -E bash pizero/image/build-image.sh
 
+      - name: Imager manifest
+        env:
+          IMAGE_NAME: flashduck-${{ github.ref_name }}
+        run: |
+          OUT=build/pizero-image/out
+          sudo chown -R "$(id -u)" build
+          cp pizero/image/make_manifest.py "$OUT/"
+          if [[ "$GITHUB_REF" == refs/tags/pizero-v* ]]; then
+            URL="${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/${IMAGE_NAME}.img.xz"
+            python3 pizero/image/make_manifest.py --image "$OUT/${IMAGE_NAME}.img.xz" --url "$URL" \
+              --extract-size "$(jq .extract_size "$OUT/${IMAGE_NAME}.img-info.json")" \
+              --extract-sha256 "$(jq -r .extract_sha256 "$OUT/${IMAGE_NAME}.img-info.json")" \
+              --version "${{ github.ref_name }}" --out "$OUT/flashduck.rpi-imager-manifest"
+          fi
+          ls -l "$OUT"
+
       - name: Upload image
         uses: actions/upload-artifact@v7
         with:
@@ -52,5 +68,5 @@ jobs:
         run: |
           gh release create "${{ github.ref_name }}" build/pizero-image/out/* \
             --title "Flashduck Pi Zero ${{ github.ref_name }}" \
-            --notes "Raspberry Pi Zero 2W 用の書き込みイメージ。Raspberry Pi Imager で書き込み、起動後 http://flashduck.local:8080 を開く。" \
+            --notes "Raspberry Pi Zero 2W 用の書き込みイメージ。Raspberry Pi Imager 2 で flashduck.rpi-imager-manifest を開く（ダブルクリック、またはアプリ設定 > コンテンツリポジトリ > カスタムファイル）と、Wi-Fi・ユーザー・SSH を設定して書き込める。起動後 http://flashduck.local:8080 を開く。" \
             || gh release upload "${{ github.ref_name }}" build/pizero-image/out/* --clobber

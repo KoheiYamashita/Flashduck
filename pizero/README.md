@@ -178,6 +178,19 @@ python3 -m flashduck_pi release          # 全サーボの力を抜く
 python3 -m flashduck_pi --sim serve      # ハードなしで Web コンソールを試す
 ```
 
+### 設定画面とターミナル
+
+Web コンソールの上にあるリンクから開きます。
+
+- **設定**（`/settings`）：今の接続（SSID・電波・IP）、保存している Wi-Fi の一覧・削除・切り替え、近くの Wi-Fi の検索と追加、Wi-Fi 設定のバックアップ状態と手動バックアップ、再起動とシャットダウン（シャットダウン時はサーボの力も抜きます）
+- **ターミナル**（`/terminal`）：ブラウザで Pi のシェルを操作できます。ssh と同じユーザー名を入れて接続すると `su -l` でパスワードを聞かれ、正しく入れたときだけシェルが開きます。スマホ用に Esc・Tab・Ctrl+C・矢印などのキーを画面下に並べています
+
+Web コンソールのサービス（ユーザー `flashduck`）が実行できる管理コマンドは、`/etc/sudoers.d/flashduck` で `nmcli`・`flashduck-netguard`・`systemctl poweroff / reboot` だけに絞っています。
+
+注意：通信は暗号化されていない HTTP です。家の Wi-Fi のように信頼できるネットワークだけで使ってください。設定画面にはパスワードがないので、同じネットワークにいる人は Wi-Fi の変更や電源操作ができます。ターミナルは Pi のパスワードがないと使えません。
+
+ターミナルの表示には [xterm.js](https://xtermjs.org/)（MIT ライセンス、`software/flashduck_pi/static/LICENSE.xterm`）を同梱しています。インターネットにつながっていなくても動きます。
+
 ### 音声とカメラの確認
 
 ```bash

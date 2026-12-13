@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Flashduck ターミナル</title>
+<link rel="stylesheet" href="/static/xterm.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141518);--ink:light-dark(#16181d,#eceae6);
+--card:light-dark(#f2f1ef,#1f2024);--line:light-dark(#d9d7d3,#34353a);--mut:light-dark(#6b6e76,#9a9ca3);--acc:#2f5fd0}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;
+padding:12px;max-width:1000px;margin-inline:auto}
+h1{font-size:22px;margin:0}.top{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.nav{display:flex;gap:16px;font-size:15px}.nav a{color:var(--acc)}
+form{display:flex;gap:8px;margin:10px 0}
+input{font:inherit;flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:#fff;border-color:transparent}
+#wrap{flex:1;min-height:240px;background:#141518;border-radius:10px;padding:6px;overflow:hidden}
+#term{height:100%}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:8px 0 0}.keys button{min-height:40px;flex:0 0 auto;font-size:14px}
+.mut{color:var(--mut);font-size:14px;margin:0}
+</style></head><body>
+<div class="top"><h1>ターミナル</h1><nav class="nav"><a href="/">← 操作画面</a><a href="/settings">設定</a></nav></div>
+<form id="login"><input id="user" placeholder="Pi のユーザー名（ssh と同じ）" autocomplete="username" autocapitalize="off" required>
+<button class="pri" type="submit" id="go">接続</button></form>
+<p class="mut" id="note">接続するとパスワードを聞かれます。画面をタップして入力してください（入力した文字は表示されません）。</p>
+<div id="wrap"><div id="term"></div></div>
+<div class="keys" id="keys">
+<button data-k="\u001b">Esc</button><button data-k="\t">Tab</button><button data-k="\u0003">Ctrl+C</button>
+<button data-k="\u0004">Ctrl+D</button><button data-k="\u001b[A">↑</button><button data-k="\u001b[B">↓</button>
+<button data-k="\u001b[D">←</button><button data-k="\u001b[C">→</button><button data-k="|">|</button><button data-k="~">~</button><button data-k="/">/</button>
+</div>
+<script src="/static/xterm.js"></script>
+<script src="/static/addon-fit.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const term=new Terminal({fontSize:14,cursorBlink:true,convertEol:false,
+  theme:{background:'#141518',foreground:'#eceae6'},fontFamily:'ui-monospace,Menlo,Consolas,monospace'});
+const fit=new FitAddon.FitAddon();term.loadAddon(fit);term.open($('term'));fit.fit();
+let ws=null;
+const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+const resize=()=>{fit.fit();send({r:[term.cols,term.rows]})};
+new ResizeObserver(resize).observe($('wrap'));
+term.onData(d=>send({i:d}));
+$('keys').addEventListener('click',e=>{const k=e.target.dataset.k;if(k){send({i:JSON.parse('"'+k+'"')});term.focus()}});
+try{$('user').value=localStorage.getItem('fd-user')||''}catch(e){}
+$('login').addEventListener('submit',e=>{e.preventDefault();
+  if(ws)ws.close();
+  const u=$('user').value.trim();try{localStorage.setItem('fd-user',u)}catch(e){}
+  term.reset();
+  ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/terminal?user=${encodeURIComponent(u)}`);
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{$('go').textContent='接続し直す';resize();term.focus()};
+  ws.onmessage=m=>term.write(typeof m.data==='string'?m.data:new Uint8Array(m.data));
+  ws.onclose=()=>{term.write('\r\n\u001b[90m[切断しました]\u001b[0m\r\n')};
+  ws.onerror=()=>{term.write('\r\n\u001b[31m接続できませんでした。ユーザー名を確かめてください。\u001b[0m\r\n')};
+});
+}
+</script></body></html>

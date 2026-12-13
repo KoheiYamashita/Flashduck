@@ -26,6 +26,19 @@ cp -r "$HERE/flashduck_pi" /opt/flashduck/
 chown -R "$USER_NAME" /opt/flashduck
 sed "s/^User=.*/User=$USER_NAME/" "$HERE/systemd/flashduck.service" > /etc/systemd/system/flashduck.service
 usermod -aG i2c "$USER_NAME"
+
+echo "== Wi-Fi settings guard and web settings page =="
+if [ -d "$HERE/../image/netguard" ]; then
+  install -m 755 "$HERE/../image/netguard/flashduck-netguard" /usr/local/sbin/flashduck-netguard
+  install -m 644 "$HERE/../image/netguard/"flashduck-netguard-*.{service,path} /etc/systemd/system/
+  systemctl enable flashduck-netguard-restore.service flashduck-netguard-backup.path
+  /usr/local/sbin/flashduck-netguard backup || true
+fi
+cat > /etc/sudoers.d/flashduck <<SUDO
+$USER_NAME ALL=(root) NOPASSWD: /usr/bin/nmcli, /usr/local/sbin/flashduck-netguard, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot
+SUDO
+chmod 440 /etc/sudoers.d/flashduck
+visudo -cf /etc/sudoers.d/flashduck
 systemctl daemon-reload
 systemctl enable flashduck.service
 

@@ -7,9 +7,15 @@ from __future__ import annotations
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from .config import JOINT_NAMES, NEUTRAL_POSE, Gait
 from .controller import ACTIONS, Controller
+from .system import System, SystemError_
+from .terminal import accept_key, login_user_ok, serve_terminal
+
+STATIC = Path(__file__).with_name("static")
+STATIC_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8"}
 
 LABELS = {
     "walk": "歩く", "turn": "回る", "jump": "ジャンプ", "swing": "ゆらゆら", "updown": "屈伸",
@@ -43,8 +49,9 @@ button:active,button.on{background:var(--acc);color:#fff}
 input[type=range]{width:100%}label{font-size:14px}
 .gait{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gait input{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid #8884}
+.nav{display:flex;gap:16px;font-size:15px;margin:0 0 4px}.nav a{color:var(--acc)}
 </style></head><body>
-<h1>Flashduck</h1><div id="st">接続中…</div>
+<h1>Flashduck</h1><nav class="nav"><a href="/settings">設定</a><a href="/terminal">ターミナル</a></nav><div id="st">接続中…</div>
 <h2>移動（押している間うごく）</h2>
 <div class="pad"><span></span><button data-d="1,1">前</button><span></span>
 <button data-d="2,1">左回り</button><button class="stop" id="stop">停止</button><button data-d="2,-1">右回り</button>
@@ -92,10 +99,18 @@ def build_page() -> bytes:
     return page.encode("utf-8")
 
 
-def serve(ctrl: Controller, host: str = "0.0.0.0", port: int = 8080) -> None:
+SETTINGS_PAGE = (Path(__file__).with_name("pages") / "settings.html")
+TERMINAL_PAGE = (Path(__file__).with_name("pages") / "terminal.html")
+
+
+def serve(ctrl: Controller, host: str = "0.0.0.0", port: int = 8080, simulate: bool = False) -> None:
     page = build_page()
+    system = System(dry=simulate)
+    term_argv = ["/bin/sh", "-c", "echo '(simulator) su -l '\"$1\"; exec ${SHELL:-/bin/sh} -i", "sh"] if simulate else None
 
     class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # browsers reject a WebSocket upgrade answered as HTTP/1.0
+
         def log_message(self, *args):  # quiet
             pass
 
@@ -109,13 +124,54 @@ def serve(ctrl: Controller, host: str = "0.0.0.0", port: int = 8080) -> None:
         def _json(self, obj, code: int = 200) -> None:
             self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
 
+        def _sys(self, fn, *args):
+            try:
+                return self._json({"ok": True, "result": fn(*args)})
+            except SystemError_ as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
+
         def do_GET(self):
-            if self.path in ("/", "/index.html"):
+            path = self.path.split("?", 1)[0]
+            if path in ("/", "/index.html"):
                 self._send(200, page, "text/html; charset=utf-8")
-            elif self.path == "/api/status":
+            elif path == "/settings":
+                self._send(200, SETTINGS_PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif path == "/terminal":
+                self._send(200, TERMINAL_PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif path.startswith("/static/"):
+                f = STATIC / path[len("/static/"):]
+                if f.parent != STATIC or f.suffix not in STATIC_TYPES or not f.is_file():
+                    return self._json({"error": "not found"}, 404)
+                self._send(200, f.read_bytes(), STATIC_TYPES[f.suffix])
+            elif path == "/api/status":
                 self._json(ctrl.status())
+            elif path == "/api/system/network":
+                self._sys(lambda: {"status": system.network_status(), "saved": system.saved_networks()})
+            elif path == "/api/system/scan":
+                self._sys(system.scan)
+            elif path == "/api/system/guard":
+                self._sys(system.guard_status)
+            elif path == "/ws/terminal":
+                self._terminal()
             else:
                 self._json({"error": "not found"}, 404)
+
+        def _terminal(self):
+            from urllib.parse import parse_qs, urlsplit
+            user = (parse_qs(urlsplit(self.path).query).get("user") or [""])[0]
+            key = self.headers.get("Sec-WebSocket-Key")
+            if self.headers.get("Upgrade", "").lower() != "websocket" or not key:
+                return self._json({"error": "websocket only"}, 400)
+            if not simulate and not login_user_ok(user):
+                return self._json({"error": "unknown user"}, 403)
+            self.send_response(101, "Switching Protocols")
+            self.send_header("Upgrade", "websocket")
+            self.send_header("Connection", "Upgrade")
+            self.send_header("Sec-WebSocket-Accept", accept_key(key))
+            self.end_headers()
+            self.wfile.flush()
+            self.close_connection = True
+            serve_terminal(self.connection, user, term_argv + [user] if term_argv else None)
 
         def do_POST(self):
             n = int(self.headers.get("Content-Length") or 0)
@@ -144,6 +200,20 @@ def serve(ctrl: Controller, host: str = "0.0.0.0", port: int = 8080) -> None:
                 cur.update({k: int(v) for k, v in body.items() if k in Gait.__annotations__})
             elif p == "/api/save":
                 ctrl.settings.save()
+            elif p == "/api/system/wifi/add":
+                return self._sys(system.add_network, str(body.get("ssid", "")), str(body.get("psk", "")))
+            elif p == "/api/system/wifi/delete":
+                return self._sys(system.delete_network, str(body.get("uuid", "")))
+            elif p == "/api/system/wifi/connect":
+                return self._sys(system.connect_network, str(body.get("uuid", "")))
+            elif p == "/api/system/guard/backup":
+                return self._sys(system.guard_backup)
+            elif p == "/api/system/power":
+                what = str(body.get("what", ""))
+                if what in ("poweroff", "reboot"):
+                    ctrl.stop()
+                    ctrl.duck.release()  # servos go limp instead of holding after shutdown
+                return self._sys(system.power, what)
             else:
                 return self._json({"error": "not found"}, 404)
             self._json({"ok": True})

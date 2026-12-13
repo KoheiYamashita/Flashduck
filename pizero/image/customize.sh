@@ -34,6 +34,14 @@ install -m 644 /tmp/netguard/flashduck-netguard-restore.service \
     /tmp/netguard/flashduck-netguard-backup.path /etc/systemd/system/
 systemctl enable flashduck-netguard-restore.service flashduck-netguard-backup.path
 
+# Let the web console (user flashduck) manage Wi-Fi, the settings backup and
+# power -- these commands only, nothing else.
+cat > /etc/sudoers.d/flashduck <<'SUDO'
+flashduck ALL=(root) NOPASSWD: /usr/bin/nmcli, /usr/local/sbin/flashduck-netguard, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot
+SUDO
+chmod 440 /etc/sudoers.d/flashduck
+visudo -cf /etc/sudoers.d/flashduck
+
 # Default hostname so the console is at http://flashduck.local:8080
 # (Raspberry Pi Imager's OS customisation can still override it).
 echo flashduck > /etc/hostname

@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flashduck 設定</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141518);--ink:light-dark(#16181d,#eceae6);
+--card:light-dark(#f2f1ef,#1f2024);--line:light-dark(#d9d7d3,#34353a);--mut:light-dark(#6b6e76,#9a9ca3);
+--acc:#2f5fd0;--red:#d8342a;--ok:#1f8a4c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font:16px/1.5 system-ui,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 8px}
+.nav{display:flex;gap:16px;font-size:15px;margin:0 0 8px}.nav a{color:var(--acc)}
+.card{background:var(--card);border-radius:12px;padding:12px 14px}
+.kv{display:grid;grid-template-columns:7em 1fr;gap:4px 12px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}li .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--ok);color:#fff}
+.tag.bad{background:var(--red)}.mut{color:var(--mut);font-size:14px}
+button{font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--card);
+color:var(--ink);cursor:pointer;border:1px solid var(--line)}
+button.pri{background:var(--acc);color:#fff;border-color:transparent}
+button.danger{background:var(--red);color:#fff;border-color:transparent}
+button:disabled{opacity:.5}
+input,select{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+form{display:grid;gap:10px}.row{display:flex;gap:8px}.row>*{flex:1}
+#msg{position:sticky;top:0;min-height:1.5em;font-size:14px;padding:6px 0;background:var(--bg)}
+#msg.err{color:var(--red)}
+</style></head><body>
+<h1>設定</h1>
+<nav class="nav"><a href="/">← 操作画面</a><a href="/terminal">ターミナル</a></nav>
+<div id="msg"></div>
+
+<h2>今の接続</h2>
+<div class="card"><dl class="kv" id="net"><dt>Wi-Fi</dt><dd>…</dd></dl></div>
+
+<h2>保存している Wi-Fi</h2>
+<div class="card"><ul id="saved"><li class="mut">読み込み中…</li></ul></div>
+<p class="mut">保存した Wi-Fi のうち、近くにあるものに自動でつながります。「つなぐ」を押すと切り替わり、この画面の接続はいったん切れます。</p>
+
+<h2>Wi-Fi を追加</h2>
+<div class="card"><form id="add">
+<div class="row"><select id="ssidSel"><option value="">近くの Wi-Fi を探す…</option></select>
+<button type="button" id="scan" style="flex:0 0 auto">検索</button></div>
+<input id="ssid" placeholder="SSID（名前）" autocomplete="off" required>
+<input id="psk" type="password" placeholder="パスワード（なければ空欄）" autocomplete="new-password">
+<button class="pri" type="submit">追加</button>
+<p class="mut" style="margin:0">追加しても、今の接続はそのままです。次に起動したとき、またはその Wi-Fi の近くに行ったときに使われます。</p>
+</form></div>
+
+<h2>Wi-Fi 設定の保護</h2>
+<div class="card"><ul id="guard"><li class="mut">読み込み中…</li></ul>
+<div class="row" style="margin-top:10px"><button id="backup">今すぐバックアップ</button></div></div>
+<p class="mut">電源を急に抜いて設定ファイルが壊れても、次の起動でバックアップから自動で戻ります。Wi-Fi を追加・削除すると、バックアップも自動で更新されます。</p>
+
+<h2>電源</h2>
+<div class="card row"><button id="reboot">再起動</button><button class="danger" id="poweroff">シャットダウン</button></div>
+<p class="mut">シャットダウンしたら、緑の LED が消えてから USB を抜いてください。</p>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=(t,err)=>{$('msg').textContent=t||'';$('msg').className=err?'err':''};
+const api=(u,b)=>fetch(u,b===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
+  .then(r=>r.json()).then(j=>{if(j.ok===false)throw new Error(j.error||'失敗しました');return j.result})
+  .catch(e=>{say(e.message==='Failed to fetch'?'Flashduck に接続できません':e.message,true);throw e});
+
+function loadNet(){return api('/api/system/network').then(r=>{
+  const s=r.status;
+  $('net').innerHTML=`<dt>Wi-Fi</dt><dd>${esc(s.ssid||'未接続')}${s.signal!=null?` <span class="mut">（電波 ${s.signal}%）</span>`:''}</dd>
+  <dt>IP アドレス</dt><dd>${esc(s.ip||'-')}</dd><dt>名前</dt><dd>${esc(s.hostname)}.local</dd>`;
+  $('saved').innerHTML=r.saved.length?r.saved.map(n=>`<li><span class="name">${esc(n.name)}</span>
+    ${n.active?'<span class="tag">接続中</span>':`<button data-c="${esc(n.uuid)}">つなぐ</button>`}
+    <button data-d="${esc(n.uuid)}" data-n="${esc(n.name)}" data-a="${n.active?1:0}">削除</button></li>`).join('')
+    :'<li class="mut">ありません</li>';
+})}
+$('saved').addEventListener('click',e=>{
+  const c=e.target.dataset.c,d=e.target.dataset.d;
+  if(c&&confirm('この Wi-Fi に切り替えます。今の接続は切れます。切り替え先に、このスマホ（PC）もつないでから開き直してください。')){
+    api('/api/system/wifi/connect',{uuid:c}).then(()=>say('切り替え中です。つながったら、この画面を開き直してください。'))}
+  if(d){const active=e.target.dataset.a==='1';
+    if(!confirm(active?`「${e.target.dataset.n}」は今つながっている Wi-Fi です。削除するとこの画面に入れなくなります。ほかの Wi-Fi が保存されていることを確かめてから削除してください。削除しますか？`:`「${e.target.dataset.n}」を削除しますか？`))return;
+    api('/api/system/wifi/delete',{uuid:d}).then(()=>{say('削除しました');loadNet();setTimeout(loadGuard,5000)})}
+});
+$('scan').addEventListener('click',()=>{say('検索中…（10 秒ほどかかります）');$('scan').disabled=true;
+  api('/api/system/scan').then(list=>{say('');
+    $('ssidSel').innerHTML='<option value="">近くの Wi-Fi（'+list.length+' 件）</option>'+list.map(n=>`<option value="${esc(n.ssid)}">${esc(n.ssid)}　${n.signal}%${n.security?'':'　鍵なし'}</option>`).join('')
+  }).finally(()=>$('scan').disabled=false)});
+$('ssidSel').addEventListener('change',e=>{if(e.target.value){$('ssid').value=e.target.value;$('psk').focus()}});
+$('add').addEventListener('submit',e=>{e.preventDefault();
+  api('/api/system/wifi/add',{ssid:$('ssid').value,psk:$('psk').value}).then(()=>{
+    say(`「${$('ssid').value}」を追加しました`);$('ssid').value='';$('psk').value='';loadNet();setTimeout(loadGuard,5000)})});
+
+function loadGuard(){return api('/api/system/guard').then(g=>{
+  if(!g.available){$('guard').innerHTML='<li class="mut">この SD カードには保護の仕組みが入っていません（新しいイメージで焼き直すと入ります）</li>';$('backup').disabled=true;return}
+  $('guard').innerHTML=g.files.length?g.files.map(f=>{
+    const t=f.backup_time?new Date(f.backup_time*1000).toLocaleString('ja-JP'):'なし';
+    const state=f.size===null?'<span class="tag bad">ファイルなし</span>':f.good?'<span class="tag">正常</span>':'<span class="tag bad">壊れています</span>';
+    return `<li><span class="name">${esc(f.name)}<br><span class="mut">バックアップ: ${esc(t)}</span></span>${state}</li>`}).join('')
+    :'<li class="mut">Wi-Fi の設定ファイルがありません</li>';
+})}
+$('backup').addEventListener('click',()=>api('/api/system/guard/backup',{}).then(()=>{say('バックアップしました');loadGuard()}));
+
+const power=w=>{if(!confirm(w==='poweroff'?'シャットダウンしますか？（サーボの力も抜けます）':'再起動しますか？'))return;
+  api('/api/system/power',{what:w}).then(()=>say(w==='poweroff'?'シャットダウンしています。緑の LED が消えたら USB を抜いて大丈夫です。':'再起動しています。1〜2 分後に開き直してください。'))};
+$('reboot').addEventListener('click',()=>power('reboot'));
+$('poweroff').addEventListener('click',()=>power('poweroff'));
+
+loadNet().catch(()=>{});loadGuard().catch(()=>{});
+}
+</script></body></html>

@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
             from .web import serve
             ctrl = Controller(duck, settings)
             print(f"Flashduck web console: http://<this-pi>:{args.port}")
-            serve(ctrl, port=args.port)
+            serve(ctrl, port=args.port, simulate=args.sim)
         elif args.cmd == "neutral":
             duck.disable_servo_limit()
             duck.move_servos(0, list(NEUTRAL_POSE))

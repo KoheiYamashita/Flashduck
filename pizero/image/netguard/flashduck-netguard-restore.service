@@ -1,0 +1,13 @@
+[Unit]
+Description=Flashduck: restore Wi-Fi settings damaged by power loss
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target NetworkManager.service systemd-networkd.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/flashduck-netguard restore
+
+[Install]
+WantedBy=sysinit.target

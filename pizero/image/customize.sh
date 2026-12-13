@@ -26,6 +26,14 @@ sed -e 's/^User=.*/User=flashduck/' \
 systemctl enable flashduck.service
 systemctl enable avahi-daemon.service || true
 
+# Wi-Fi settings guard: back up netplan files whenever they change and put
+# them back at boot if a power cut left them empty.
+install -m 755 /tmp/netguard/flashduck-netguard /usr/local/sbin/flashduck-netguard
+install -m 644 /tmp/netguard/flashduck-netguard-restore.service \
+    /tmp/netguard/flashduck-netguard-backup.service \
+    /tmp/netguard/flashduck-netguard-backup.path /etc/systemd/system/
+systemctl enable flashduck-netguard-restore.service flashduck-netguard-backup.path
+
 # Default hostname so the console is at http://flashduck.local:8080
 # (Raspberry Pi Imager's OS customisation can still override it).
 echo flashduck > /etc/hostname

@@ -56,8 +56,9 @@ cp -r "$REPO/pizero/software/flashduck_pi" "$ROOT/opt/flashduck/"
 find "$ROOT/opt/flashduck" -name __pycache__ -prune -exec rm -rf {} +
 cp "$REPO/pizero/software/systemd/flashduck.service" "$ROOT/tmp/flashduck.service"
 cp "$REPO/pizero/image/customize.sh" "$ROOT/tmp/customize.sh"
+cp -r "$REPO/pizero/image/netguard" "$ROOT/tmp/netguard"
 chroot "$ROOT" /bin/bash /tmp/customize.sh
-rm -f "$ROOT/tmp/customize.sh" "$ROOT/tmp/flashduck.service"
+rm -rf "$ROOT/tmp/customize.sh" "$ROOT/tmp/flashduck.service" "$ROOT/tmp/netguard"
 
 rm -f "$ROOT/etc/resolv.conf"
 if [ -e "$WORK/resolv.conf.orig" ] || [ -L "$WORK/resolv.conf.orig" ]; then

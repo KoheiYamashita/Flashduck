@@ -92,16 +92,36 @@ class Settings:
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> "Settings":
-        if not path.exists():
-            return cls()
-        data = json.loads(path.read_text(encoding="utf-8"))
-        gait = Gait(**{k: v for k, v in data.pop("gait", {}).items() if k in Gait.__annotations__})
-        known = {k: v for k, v in data.items() if k in cls.__annotations__}
-        return cls(gait=gait, **known)
+        for candidate in (path, path.with_name(path.name + ".bak")):
+            if not candidate.exists():
+                continue
+            try:
+                data = json.loads(candidate.read_text(encoding="utf-8"))
+            except (ValueError, OSError):
+                # Empty or half-written after a power cut: try the backup, then defaults.
+                continue
+            gait = Gait(**{k: v for k, v in data.pop("gait", {}).items() if k in Gait.__annotations__})
+            known = {k: v for k, v in data.items() if k in cls.__annotations__}
+            return cls(gait=gait, **known)
+        return cls()
 
     def save(self, path: Path = CONFIG_PATH) -> None:
+        """Write atomically so a power cut leaves either the old or the new settings."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(asdict(self), indent=2, ensure_ascii=False), encoding="utf-8")
+        data = json.dumps(asdict(self), indent=2, ensure_ascii=False).encode("utf-8")
+        tmp = path.with_name(path.name + ".tmp")
+        with open(tmp, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        if path.exists():
+            os.replace(path, path.with_name(path.name + ".bak"))
+        os.replace(tmp, path)
+        dfd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
 
 
 def clamp(value: float, lo: float, hi: float) -> float:

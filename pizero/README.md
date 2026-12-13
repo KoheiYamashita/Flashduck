@@ -142,6 +142,15 @@ Imager で `.img.xz` を「カスタムイメージを使う」で直接選ぶ�
 
 イメージに入っているもの：I2C と I2S 音声（googlevoicehat オーバーレイ）の有効化、`/opt/flashduck` のソフト、自動起動のサービス（専用ユーザー `flashduck`、設定は `/var/lib/flashduck/config.json`）。どの OS とコミットから作ったかは、`bootfs` の `flashduck-build.txt` に書かれています。
 
+#### 電源をいきなり抜いても Wi-Fi 設定が消えないように
+
+動作中に USB を抜くと、書き換え中だったファイルが空になることがあります。特に Wi-Fi の設定（`/etc/netplan/*.yaml`）は NetworkManager が起動時に書き直すので、起動直後に抜くと Wi-Fi につながらなくなることがありました。イメージには次の対策が入っています。
+
+- **Wi-Fi 設定の見張り役（`flashduck-netguard`）**：`/etc/netplan` が変わるたびに、壊れていない設定だけを `/var/lib/flashduck-netguard/` にバックアップします。Wi-Fi を追加・変更したときもバックアップが更新されます。起動時には NetworkManager より先に動き、空や読めない設定ファイルがあればバックアップから戻します。自分で消したファイルは戻しません。
+- **Flashduck の設定（`config.json`）**：一時ファイルに書いて SD カードへの書き込み完了を待ってから入れ替えます。1 つ前の設定を `config.json.bak` に残し、本体が読めなければそちらを使います。
+
+それでも、電源を切るときは `sudo poweroff` で落としてから抜くのが安全です。
+
 ### 手動インストール（既存の Raspberry Pi OS に入れる場合）
 
 ```bash

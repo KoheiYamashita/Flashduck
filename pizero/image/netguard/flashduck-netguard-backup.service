@@ -1,0 +1,8 @@
+[Unit]
+Description=Flashduck: back up Wi-Fi settings after a change
+
+[Service]
+Type=oneshot
+# Let NetworkManager finish writing all its files first.
+ExecStartPre=/bin/sleep 3
+ExecStart=/usr/local/sbin/flashduck-netguard backup

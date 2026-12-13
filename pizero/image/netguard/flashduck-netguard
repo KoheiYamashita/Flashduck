@@ -1,0 +1,124 @@
+#!/usr/bin/python3
+"""Keep the Wi-Fi settings alive across sudden power loss.
+
+NetworkManager rewrites its netplan files (/etc/netplan/*.yaml). If power is
+cut within a few seconds of such a rewrite, ext4 can leave the file empty and
+the Pi comes back without Wi-Fi. This tool keeps a known-good copy of every
+netplan file and puts it back at boot.
+
+  backup   copy every non-empty, valid netplan file to the backup folder
+           (run whenever /etc/netplan changes, so new Wi-Fi networks are kept)
+  restore  at boot, before NetworkManager: replace any empty or unreadable
+           netplan file with its backup, then regenerate the network config
+
+A file that was deleted on purpose stays deleted: only files that still exist
+but are broken are restored. A broken file never overwrites a good backup.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(os.environ.get("FLASHDUCK_NETGUARD_ROOT", "/"))
+NETPLAN = ROOT / "etc/netplan"
+BACKUP = ROOT / "var/lib/flashduck-netguard"
+
+
+def log(msg: str) -> None:
+    print(f"flashduck-netguard: {msg}", flush=True)
+
+
+def is_good(data: bytes) -> bool:
+    """Non-empty netplan YAML with a top-level 'network' mapping."""
+    if not data.strip() or b"\x00" in data:
+        return False
+    try:
+        import yaml
+    except ImportError:  # cloud-init ships PyYAML, but do not depend on it
+        return b"network" in data
+    try:
+        doc = yaml.safe_load(data)
+    except yaml.YAMLError:
+        return False
+    return isinstance(doc, dict) and isinstance(doc.get("network"), dict)
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    """Write, fsync, then rename, so the file is never seen half-written."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    dfd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
+
+
+def netplan_files() -> list[Path]:
+    return sorted(p for p in NETPLAN.glob("*.yaml") if p.is_file())
+
+
+def backup() -> int:
+    current = {p.name for p in netplan_files()}
+    saved = 0
+    for p in netplan_files():
+        data = p.read_bytes()
+        if not is_good(data):
+            log(f"skip {p.name}: empty or unreadable, keeping the old backup")
+            continue
+        dst = BACKUP / p.name
+        if dst.exists() and dst.read_bytes() == data:
+            continue
+        write_atomic(dst, data)
+        saved += 1
+        log(f"backed up {p.name}")
+    # A file removed from /etc/netplan on purpose is dropped from the backup too.
+    if BACKUP.is_dir():
+        for b in BACKUP.glob("*.yaml"):
+            if b.name not in current:
+                b.unlink()
+                log(f"dropped backup of removed {b.name}")
+    return saved
+
+
+def restore() -> int:
+    restored = 0
+    for p in netplan_files():
+        if is_good(p.read_bytes()):
+            continue
+        src = BACKUP / p.name
+        if src.is_file() and is_good(src.read_bytes()):
+            write_atomic(p, src.read_bytes())
+            restored += 1
+            log(f"restored {p.name} from backup")
+        else:
+            log(f"{p.name} is broken and has no good backup")
+    if restored and ROOT == Path("/"):
+        subprocess.run(["netplan", "generate"], check=False)
+    backup()  # record the state we booted with
+    return restored
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[1] not in ("backup", "restore"):
+        print(__doc__)
+        return 2
+    (backup if argv[1] == "backup" else restore)()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -3,6 +3,10 @@
 Python port of firmware/voice/main/boards/flashduck/flashduck_movements.cc
 (Otto DIY gaits adapted for Flashduck by ShanmaoTech). Angles, phases and
 limits are kept identical so the official gait tuning carries over.
+
+The Pi Zero build uses the round mono-eye head, which has no lower jaw, so
+there is no mouth servo: the firmware's mouth gestures are expressed with the
+neck instead (small head wiggles within the 45-180 deg neck range).
 """
 
 from __future__ import annotations
@@ -11,8 +15,7 @@ import math
 import threading
 import time
 
-from .config import (BACKWARD, BOTH, FORWARD, LEFT, LEFT_FOOT, LEFT_LEG, MOUTH,
-                     MOUTH_CLOSED, MOUTH_MAX_ANGLE, RIGHT, MOUTH_MAX_SWING, MOUTH_OPEN, NECK,
+from .config import (BACKWARD, BOTH, FORWARD, LEFT, LEFT_FOOT, LEFT_LEG, RIGHT, NECK,
                      NECK_CENTER, NECK_LEFT_ANGLE, NECK_RIGHT_ANGLE, RIGHT_FOOT, RIGHT_LEG,
                      SERVO_COUNT, JOINT_RANGE, Gait, Settings, clamp)
 from .driver import ServoDriver
@@ -130,18 +133,17 @@ class Flashduck:
         if not self.resting:
             homes = [90] * SERVO_COUNT
             homes[NECK] = NECK_CENTER if head_reset else self.servo[NECK].pos
-            homes[MOUTH] = MOUTH_CLOSED if head_reset else self.servo[MOUTH].pos
             self.move_servos(1200, homes)
             self.resting = True
         sleep_ms(200)
 
     @staticmethod
     def _rest() -> list[int]:
-        return [90, 90, 90, 90, NECK_CENTER, MOUTH_CLOSED]
+        return [90, 90, 90, 90, NECK_CENTER]
 
     # ----------------------------------------------------------------- gaits
     def jump(self, steps: float = 1, period: int = 2000) -> None:
-        self.move_servos(period, [90, 90, 150, 30, NECK_CENTER, MOUTH_CLOSED])
+        self.move_servos(period, [90, 90, 150, 30, NECK_CENTER])
         self.move_servos(period, self._rest())
 
     def walk(self, steps: float = 4, period: int = 1000, direction: int = FORWARD,
@@ -151,9 +153,9 @@ class Flashduck:
         hip_amp = int(clamp(g.hip_amp, 15, 50))
         foot_amp = int(clamp(g.foot_amp, 15, 50))
         phase = clamp(g.phase_deg, 60, 120)
-        a = [hip_amp, hip_amp, foot_amp, foot_amp, 0, 0]
-        o = [hip_offset, -hip_offset, 5, -5, NECK_CENTER - 90, MOUTH_CLOSED - 90]
-        ph = [0, 0, d2r(direction * -phase), d2r(direction * -phase), 0, 0]
+        a = [hip_amp, hip_amp, foot_amp, foot_amp, 0]
+        o = [hip_offset, -hip_offset, 5, -5, NECK_CENTER - 90]
+        ph = [0, 0, d2r(direction * -phase), d2r(direction * -phase), 0]
         if head_swing > 0:
             a[NECK] = min(head_swing, 45)
             ph[NECK] = ph[RIGHT_LEG]
@@ -166,9 +168,9 @@ class Flashduck:
         hip_amp = int(clamp(g.hip_amp, 15, 50))
         foot_amp = int(clamp(g.foot_amp, 15, 50))
         phase = clamp(g.phase_deg, 60, 120)
-        a = [hip_amp, hip_amp, foot_amp, foot_amp, 0, 0]
-        o = [hip_offset, -hip_offset, 5, -5, NECK_CENTER - 90, MOUTH_CLOSED - 90]
-        ph = [0, 0, d2r(-phase), d2r(-phase), 0, 0]
+        a = [hip_amp, hip_amp, foot_amp, foot_amp, 0]
+        o = [hip_offset, -hip_offset, 5, -5, NECK_CENTER - 90]
+        ph = [0, 0, d2r(-phase), d2r(-phase), 0]
         if direction == LEFT:
             a[LEFT_LEG], a[RIGHT_LEG] = hip_amp, 0
         else:
@@ -179,8 +181,8 @@ class Flashduck:
         self.execute(a, o, period, ph, steps)
 
     def bend(self, steps: int = 1, period: int = 1400, direction: int = LEFT) -> None:
-        b1 = [90, 90, 62, 35, NECK_CENTER, MOUTH_CLOSED]
-        b2 = [90, 90, 62, 105, NECK_CENTER, MOUTH_CLOSED]
+        b1 = [90, 90, 62, 35, NECK_CENTER]
+        b2 = [90, 90, 62, 105, NECK_CENTER]
         if direction == -1:
             b1[2], b1[3] = 180 - 35, 180 - 60
             b2[2], b2[3] = 180 - 105, 180 - 60
@@ -192,9 +194,9 @@ class Flashduck:
 
     def shake_leg(self, steps: int = 1, period: int = 2000, direction: int = RIGHT) -> None:
         moves = 2
-        s1 = [90, 90, 58, 35, NECK_CENTER, MOUTH_CLOSED]
-        s2 = [90, 90, 58, 120, NECK_CENTER, MOUTH_CLOSED]
-        s3 = [90, 90, 58, 60, NECK_CENTER, MOUTH_CLOSED]
+        s1 = [90, 90, 58, 35, NECK_CENTER]
+        s2 = [90, 90, 58, 120, NECK_CENTER]
+        s3 = [90, 90, 58, 60, NECK_CENTER]
         if direction == LEFT:
             s1[2], s1[3] = 180 - 35, 180 - 58
             s2[2], s2[3] = 180 - 120, 180 - 58
@@ -211,48 +213,48 @@ class Flashduck:
         sleep_ms(period)
 
     def sit(self) -> None:
-        self.move_servos(600, [120, 60, 0, 180, NECK_CENTER, MOUTH_CLOSED])
+        self.move_servos(600, [120, 60, 0, 180, NECK_CENTER])
 
     def updown(self, steps: float = 1, period: int = 1000, height: int = 20) -> None:
         g = self.settings.gait
-        a = [0, 0, height, height, 0, 0]
-        o = [g.hip_offset, -g.hip_offset, height, -height, NECK_CENTER - 90, MOUTH_CLOSED - 90]
-        self.execute(a, o, period, [0, 0, d2r(-90), d2r(90), 0, 0], steps)
+        a = [0, 0, height, height, 0]
+        o = [g.hip_offset, -g.hip_offset, height, -height, NECK_CENTER - 90]
+        self.execute(a, o, period, [0, 0, d2r(-90), d2r(90), 0], steps)
 
     def swing(self, steps: float = 1, period: int = 1000, height: int = 20) -> None:
         g = self.settings.gait
-        a = [0, 0, height, height, 0, 0]
+        a = [0, 0, height, height, 0]
         o = [g.hip_offset, -g.hip_offset, height // 2, -(height // 2),
-             NECK_CENTER - 90, MOUTH_CLOSED - 90]
+             NECK_CENTER - 90]
         self.execute(a, o, period, [0] * SERVO_COUNT, steps)
 
     def tiptoe_swing(self, steps: float = 1, period: int = 900, height: int = 20) -> None:
-        a = [0, 0, height, height, 0, 0]
-        o = [0, 0, height, -height, NECK_CENTER - 90, MOUTH_CLOSED - 90]
+        a = [0, 0, height, height, 0]
+        o = [0, 0, height, -height, NECK_CENTER - 90]
         self.execute(a, o, period, [0] * SERVO_COUNT, steps)
 
     def jitter(self, steps: float = 1, period: int = 500, height: int = 20) -> None:
         height = min(25, height)
-        a = [height, height, 0, 0, 0, 0]
-        o = [0, 0, 0, 0, NECK_CENTER - 90, MOUTH_CLOSED - 90]
-        self.execute(a, o, period, [d2r(-90), d2r(90), 0, 0, 0, 0], steps)
+        a = [height, height, 0, 0, 0]
+        o = [0, 0, 0, 0, NECK_CENTER - 90]
+        self.execute(a, o, period, [d2r(-90), d2r(90), 0, 0, 0], steps)
 
     def moonwalker(self, steps: float = 1, period: int = 900, height: int = 20,
                    direction: int = LEFT) -> None:
-        a = [0, 0, height, height, 0, 0]
-        o = [0, 0, height // 2 + 2, -height // 2 - 2, NECK_CENTER - 90, MOUTH_CLOSED - 90]
+        a = [0, 0, height, height, 0]
+        o = [0, 0, height // 2 + 2, -height // 2 - 2, NECK_CENTER - 90]
         phi = -direction * 90
-        self.execute(a, o, period, [0, 0, d2r(phi), d2r(-60 * direction + phi), 0, 0], steps)
+        self.execute(a, o, period, [0, 0, d2r(phi), d2r(-60 * direction + phi), 0], steps)
 
     def whirlwind_leg(self, steps: float = 1, period: int = 300, amplitude: int = 30) -> None:
-        target = [90, 90, 180, 90, NECK_CENTER, MOUTH_CLOSED]
+        target = [90, 90, 180, 90, NECK_CENTER]
         self.move_servos(100, target)
         target[RIGHT_FOOT] = 160
         self.move_servos(500, target)
         sleep_ms(1000)
-        c = [90, 90, 180, 160, NECK_CENTER, MOUTH_CLOSED]
-        a = [amplitude, 0, 0, 0, min(amplitude, 45), 0]
-        self.execute2(a, c, period, [d2r(20), 0, 0, 0, d2r(20), 0], steps)
+        c = [90, 90, 180, 160, NECK_CENTER]
+        a = [amplitude, 0, 0, 0, min(amplitude, 45)]
+        self.execute2(a, c, period, [d2r(20), 0, 0, 0, d2r(20)], steps)
 
     # ------------------------------------------------------------------ head
     def head_turn(self, direction: int = BOTH, period: int = 1000) -> None:
@@ -261,8 +263,8 @@ class Flashduck:
         self.move_servos(period, t)
 
     def head_shake(self, steps: float = 4, period: int = 600, amplitude: int = 40) -> None:
-        a = [0, 0, 0, 0, min(amplitude, 90), 0]
-        o = [0, 0, 0, 0, NECK_CENTER - 90, MOUTH_CLOSED - 90]
+        a = [0, 0, 0, 0, min(amplitude, 90)]
+        o = [0, 0, 0, 0, NECK_CENTER - 90]
         self.execute(a, o, period, [0] * SERVO_COUNT, steps)
 
     def look_around(self, period: int = 1200) -> None:
@@ -271,68 +273,60 @@ class Flashduck:
             t[NECK] = neck
             self.move_servos(period, t)
 
-    def idle_look(self, neck_delta: int, mouth_cycles: int, mouth_amplitude: int,
-                  move_ms: int, open_ms: int, close_ms: int) -> None:
+    def idle_look(self, neck_delta: int, nod_cycles: int, nod_amplitude: int,
+                  move_ms: int, out_ms: int, back_ms: int) -> None:
+        """Turn the head to NECK_CENTER + neck_delta, wiggle it a few times, return.
+
+        Stands in for the firmware's mouth-flap gestures (quack, chatter, ...):
+        the round head has no jaw, so each "flap" is a small neck swing.
+        """
         target = self.positions
-        target[NECK] = int(clamp(NECK_CENTER + neck_delta, NECK_LEFT_ANGLE, NECK_RIGHT_ANGLE))
-        target[MOUTH] = MOUTH_CLOSED
+        base = int(clamp(NECK_CENTER + neck_delta, NECK_LEFT_ANGLE, NECK_RIGHT_ANGLE))
+        target[NECK] = base
         self.move_servos(max(move_ms, 250), target)
-        cycles = int(clamp(mouth_cycles, 1, 5))
-        amp = int(clamp(mouth_amplitude, 3, 15))
+        cycles = int(clamp(nod_cycles, 1, 5))
+        amp = int(clamp(nod_amplitude, 3, 15))
+        # Swing toward whichever side has room (the right end stop is only 45 deg away).
+        peak = base + amp if base + amp <= NECK_RIGHT_ANGLE else base - amp
         for _ in range(cycles):
             if self.stop_event.is_set():
                 return
-            target[MOUTH] = min(MOUTH_CLOSED + amp, MOUTH_MAX_ANGLE)
-            self.move_servos(max(open_ms, 120), target)
-            target[MOUTH] = MOUTH_CLOSED
-            self.move_servos(max(close_ms, 120), target)
-        target[NECK], target[MOUTH] = NECK_CENTER, MOUTH_CLOSED
+            target[NECK] = peak
+            self.move_servos(max(out_ms, 120), target)
+            target[NECK] = base
+            self.move_servos(max(back_ms, 120), target)
+        target[NECK] = NECK_CENTER
         self.move_servos(max(move_ms, 300), target)
 
-    # ----------------------------------------------------------------- mouth
-    def mouth_open(self, period: int = 600) -> None:
-        t = self._rest()
-        t[MOUTH] = MOUTH_OPEN
-        self.move_servos(period, t)
+    # ------------------------------------------------------ head expressions
+    def _head_osc(self, steps, period, amplitude, neck_offset=0, feet=(0, 0)) -> None:
+        amplitude = int(clamp(amplitude, 0, 45))
+        a = [0, 0, feet[0], feet[0], amplitude]
+        o = [0, 0, feet[1], -feet[1], NECK_CENTER + neck_offset - 90]
+        self.execute(a, o, period, [0] * SERVO_COUNT, steps)
 
-    def mouth_close(self, period: int = 600) -> None:
-        self.move_servos(period, self._rest())
+    def talk(self, steps: float = 8, period: int = 350, amplitude: int = 15) -> None:
+        self._head_osc(steps, period, amplitude)
 
-    def _mouth_osc(self, steps, period, amplitude, neck_amp=0, neck_phase=0.0,
-                   neck_offset=0, mouth_phase=0.0, feet=(0, 0)) -> None:
-        amplitude = min(amplitude, MOUTH_MAX_SWING)
-        center = (MOUTH_CLOSED + MOUTH_OPEN) // 2
-        a = [0, 0, feet[0], feet[0], neck_amp, amplitude]
-        o = [0, 0, feet[1], -feet[1], NECK_CENTER + neck_offset - 90, center - 90]
-        ph = [0, 0, 0, 0, neck_phase, mouth_phase]
-        self.execute(a, o, period, ph, steps)
+    def laugh(self, steps: float = 6, period: int = 300, amplitude: int = 45) -> None:
+        self._head_osc(steps, period, amplitude)
 
-    def mouth_move(self, steps: float = 6, period: int = 400, amplitude: int = 15) -> None:
-        self._mouth_osc(steps, period, amplitude)
+    def sing(self, steps: float = 10, period: int = 500, amplitude: int = 30) -> None:
+        self._head_osc(steps, period, amplitude, feet=(20, 10))
 
-    def talk(self, steps: float = 8, period: int = 350, amplitude: int = 12) -> None:
-        self._mouth_osc(steps, period, amplitude, neck_amp=15, neck_phase=d2r(90))
+    def think(self, steps: float = 4, period: int = 900, amplitude: int = 8) -> None:
+        self._head_osc(steps, period, amplitude, neck_offset=-25)
 
-    def laugh(self, steps: float = 6, period: int = 300, amplitude: int = 25) -> None:
-        self._mouth_osc(steps, period, amplitude, neck_amp=45)
+    def happy(self, steps: float = 6, period: int = 450, amplitude: int = 25) -> None:
+        self._head_osc(steps, period, amplitude)
 
-    def sing(self, steps: float = 10, period: int = 500, amplitude: int = 20) -> None:
-        self._mouth_osc(steps, period, amplitude, neck_amp=30, neck_phase=d2r(90), feet=(20, 10))
-
-    def think(self, steps: float = 4, period: int = 900, amplitude: int = 12) -> None:
-        self._mouth_osc(steps, period, amplitude, neck_offset=-25)
-
-    def happy(self, steps: float = 6, period: int = 450, amplitude: int = 20) -> None:
-        self._mouth_osc(steps, period, amplitude, neck_amp=25, neck_phase=d2r(90))
-
-    def sleepy(self, steps: float = 4, period: int = 1000, amplitude: int = 8) -> None:
-        self._mouth_osc(steps, period, amplitude, neck_amp=15, mouth_phase=d2r(90))
+    def sleepy(self, steps: float = 4, period: int = 1000, amplitude: int = 15) -> None:
+        self._head_osc(steps, period, amplitude, neck_offset=-15)
 
     def yawn(self, period: int = 1500) -> None:
         side = self._rest(); side[NECK] = NECK_CENTER - 20
-        opened = list(side); opened[MOUTH] = MOUTH_OPEN
+        deep = list(side); deep[NECK] = NECK_CENTER - 35
         self.move_servos(period, side)
-        self.move_servos(period + period // 2, opened)
+        self.move_servos(period + period // 2, deep)
         self.move_servos(period, side)
         self.move_servos(period, self._rest())
-

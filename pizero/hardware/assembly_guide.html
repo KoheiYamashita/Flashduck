@@ -44,7 +44,7 @@ img{max-width:100%;display:block}
   <div>
    <h1>Flashduck Pi Zero改造版<br>組み立て説明書</h1>
    <p>純正ボードをRaspberry Pi Zero 2WとPCA9685に置き換えます。電子部品はすべて頭の中に入り、印刷し直すのは頭の底板と新しい棚だけです。</p>
-   <div class="facts"><span>サーボ MG90S × 6</span><span>新規パーツ 3点</span><span>ネジはすべてM2</span></div>
+   <div class="facts"><span>サーボ MG90S × 5</span><span>新規パーツ 3点</span><span>ネジはすべてM2</span></div>
   </div>
   <div class="paper"><img src="images/step_hero.jpg" alt="完成したFlashduckの3Dレンダー" width="880" height="600"></div>
  </div>
@@ -77,7 +77,7 @@ nav.toc a:hover,nav.toc a:focus-visible{background:var(--orbg);color:var(--or);o
  <div class="layout">
   <div class="paper" style="background:var(--card)"><img src="images/step_s_top.jpg" alt="底板と棚に部品を載せたレンダー" width="880" height="600"></div>
   <ul class="zones">
-   <li><span class="dot" style="background:var(--pca)"></span><span><b>棚の上・左：PCA9685</b>サーボ6個をつなぐドライバー</span></li>
+   <li><span class="dot" style="background:var(--pca)"></span><span><b>棚の上・左：PCA9685</b>サーボ5個をつなぐドライバー</span></li>
    <li><span class="dot" style="background:#333"></span><span><b>棚の上・右：スピーカー</b>両面テープで固定</span></li>
    <li><span class="dot" style="background:var(--pi)"></span><span><b>棚の下：Pi Zero 2W</b>スペーサーで逆さに吊るす（首の上の隙間）</span></li>
    <li><span class="dot" style="background:var(--amp)"></span><span><b>底板の前・右：アンプ</b>MAX98357A</span></li>
@@ -186,7 +186,7 @@ th{font-weight:600;color:var(--mute);font-size:14px}
   <li class="step noimg"><div><span class="num">2</span><h3>机の上で動作確認</h3><ul>
    <li>microSDにRaspberry Pi OSを書き込み、I2CとI2Sを有効にする</li>
    <li>PCA9685でサーボを1個ずつ動かす</li>
-   <li>全サーボを<b>中立位置</b>に合わせてから組み込む：脚・足は90°、首は135°（正面）、口は45°（閉じた位置）。<code>python3 -m flashduck_pi neutral</code> で保持できる</li></ul></div></li>
+   <li>全サーボを<b>中立位置</b>に合わせてから組み込む：脚・足は90°、首は135°（正面）。<code>python3 -m flashduck_pi neutral</code> で保持できる</li></ul></div></li>
   <li class="step"><div class="shot"><img src="images/step_s_body.jpg" alt="脚・胴体・首を組んだ状態" width="880" height="600" loading="lazy"></div><div><span class="num">3</span><h3>脚・胴体・首を組む</h3><ul>
    <li>公式の組み立て動画どおりに、MG90Sを入れて組む</li>
    <li>サーボ用の穴は25.7×13.5mmで、MG90S（22.8×12.2mm）がそのまま入る</li>
@@ -206,7 +206,7 @@ th{font-weight:600;color:var(--mute);font-size:14px}
   <li class="step"><div class="shot"><img src="images/step_s_top.jpg" alt="棚の上にPCA9685とスピーカーを載せた状態" width="880" height="600" loading="lazy"></div><div><span class="num">7</span><h3>PCA9685とスピーカーを載せる</h3><ul>
    <li><b style="color:var(--pca)">PCA9685</b>：M2ネジで棚の柱に固定（穴間隔56×19mmで設計。実物と違えば連絡を）</li>
    <li>スピーカー：PCA9685の隣に両面テープで固定</li>
-   <li>サーボのケーブルは、首の穴と棚の細いすき間からPCA9685へ。<b>4番=左脚、5番=右脚、6番=左足、7番=右足、8番=首、9番=口</b></li></ul></div></li>
+   <li>サーボのケーブルは、首の穴と棚の細いすき間からPCA9685へ。<b>4番=左脚、5番=右脚、6番=左足、7番=右足、8番=首</b>（口のサーボはない）</li></ul></div></li>
   <li class="step"><div class="shot"><img src="images/step_s_cam.jpg" alt="顔の裏のくぼみにカメラを入れた断面" width="880" height="600" loading="lazy"></div><div><span class="num">8</span><h3>カメラを顔の裏に入れる</h3><ul>
    <li>顔の裏にある30mm角のくぼみ（元は1.54インチの目の画面用）に、25×24mmのカメラ基板を入れる</li>
    <li>レンズを直径15mmの穴に合わせ、テープで固定する</li></ul></div></li>
@@ -217,7 +217,7 @@ th{font-weight:600;color:var(--mute);font-size:14px}
   <li class="step noimg"><div><span class="num">10</span><h3>ソフトを入れて動かす</h3><ul>
    <li>リポジトリの <code>pizero/software</code> をPiにコピーし、<code>sudo ./install.sh</code> を実行</li>
    <li>スマホで <code>http://Piのアドレス:8080</code> を開くと、移動・動作・トリム調整ができる</li>
-   <li>口は45〜60°、首は45〜180°の範囲から出ないようにソフト側で制限している</li></ul></div></li>
+   <li>首は45〜180°の範囲から出ないようにソフト側で制限している</li></ul></div></li>
  </ol>
 </div></section>
 
@@ -247,7 +247,7 @@ footer{color:var(--mute);font-size:14px}
 <script>
 {
 const parts=[
- ['電子部品',['Raspberry Pi Zero 2W','microSDカード（16GB以上）','Piカメラ（Pi Zero用ケーブル付き）','MG90S × 6','PCA9685 サーボドライバー','MAX98357A アンプ','INMP441 マイク','スピーカー 3W 4Ω（44×31×15mm）','USB-C基板 ＋ 5.1kΩ抵抗 × 2','モバイルバッテリー（1ポート3A）','USB-Cケーブル（L字型推奨）']],
+ ['電子部品',['Raspberry Pi Zero 2W','microSDカード（16GB以上）','Piカメラ（Pi Zero用ケーブル付き）','MG90S × 5','PCA9685 サーボドライバー','MAX98357A アンプ','INMP441 マイク','スピーカー 3W 4Ω（44×31×15mm）','USB-C基板 ＋ 5.1kΩ抵抗 × 2','モバイルバッテリー（1ポート3A）','USB-Cケーブル（L字型推奨）']],
  ['ネジ・小物',['M2ネジ 6〜10mm × 16本ほど','M2ナット × 4','両面テープ（厚手）','細めのより線']],
  ['工具',['温度調節付きはんだごて','ヤニ入りはんだ 0.6mm','フラックス','ニッパー','ワイヤーストリッパー','精密ドライバー','テスター']]];
 const KEY='flashduck-parts-v1';let saved={};
@@ -269,7 +269,7 @@ const drawPins=()=>{const order=[];if(narrow.matches){for(let i=1;i<=40;i++)orde
 drawPins();narrow.addEventListener('change',drawPins);
 const mods=[
  ['USB-C基板（電源の入口）','var(--usb)',[['VBUS（5V）','Pi 2番 ＋ PCA9685 V+'],['GND','Pi 6番 ＋ PCA9685 GND']]],
- ['PCA9685','var(--pca)',[['VCC','1番（3.3V）'],['SDA','3番'],['SCL','5番'],['GND','9番'],['V+／GND（端子台）','USB-Cから'],['サーボ 4〜9ch','左脚・右脚・左足・右足・首・口']]],
+ ['PCA9685','var(--pca)',[['VCC','1番（3.3V）'],['SDA','3番'],['SCL','5番'],['GND','9番'],['V+／GND（端子台）','USB-Cから'],['サーボ 4〜8ch','左脚・右脚・左足・右足・首']]],
  ['MAX98357A アンプ','var(--amp)',[['VIN','4番（5V）'],['GND','14番'],['BCLK','12番 ※マイクと共有'],['LRC','35番 ※マイクと共有'],['DIN','40番']]],
  ['INMP441 マイク','var(--mic)',[['VDD','17番（3.3V）'],['GND','20番'],['SCK','12番'],['WS','35番'],['SD','38番'],['L/R','GNDへ']]]];
 document.getElementById('wires').innerHTML=mods.map(([n,c,rows])=>`<div class="mod" style="--c:${c}"><h3>${esc(n)}</h3><table><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>`).join('');

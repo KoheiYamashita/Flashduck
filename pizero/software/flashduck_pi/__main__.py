@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "neutral":
             duck.disable_servo_limit()
             duck.move_servos(0, list(NEUTRAL_POSE))
-            print("中立位置で保持中（脚・足90° / 首135° / 口45°）。Ctrl+Cで終了")
+            print("中立位置で保持中（脚・足90° / 首135°）。Ctrl+Cで終了")
             while True:
                 time.sleep(1)
         elif args.cmd == "test":

@@ -18,13 +18,13 @@ from .movements import Flashduck
 
 ACTIONS = [
     "walk", "turn", "jump", "swing", "updown", "sit", "home", "bend", "shake_leg",
-    "moonwalk", "head_turn", "head_shake", "look_around", "mouth_open", "mouth_close",
+    "moonwalk", "head_turn", "head_shake", "look_around",
     "talk", "laugh", "sing", "think", "happy", "sleepy", "yawn",
     "quack", "chatter", "curious", "preen", "happy_waddle", "stretch", "dance", "peck",
 ]
 
 # Actions that keep their final pose instead of returning home.
-_HOLD_HEAD = {"head_turn", "mouth_open", "mouth_close"}
+_HOLD_HEAD = {"head_turn"}
 _NO_HOME = {"sit", "home"}
 
 
@@ -177,10 +177,6 @@ class Controller:
             d.head_shake(clamp(r.steps, 1, 5), int(clamp(r.speed, 300, 1200)), int(clamp(r.amount or 40, 10, 45)))
         elif n == "look_around":
             d.look_around(int(clamp(r.speed, 600, 2000)))
-        elif n == "mouth_open":
-            d.mouth_open(int(clamp(r.speed, 200, 1500)))
-        elif n == "mouth_close":
-            d.mouth_close(int(clamp(r.speed, 200, 1500)))
         elif n in ("talk", "laugh", "sing", "think", "happy", "sleepy"):
             kw = {"steps": clamp(r.steps, 1, 12)}
             if r.amount:
@@ -189,6 +185,8 @@ class Controller:
         elif n == "yawn":
             d.yawn(int(clamp(r.speed, 800, 2000)))
         # --- duck actions (firmware ACTION_QUACK ... ACTION_PECK) ---
+        # The firmware flaps the beak here; the round head has no jaw, so
+        # idle_look() wiggles the neck instead (cycles, amplitude in deg).
         elif n == "quack":
             p = int(clamp(r.speed, 250, 600))
             d.idle_look(0, int(clamp(r.steps, 1, 3)), int(clamp(r.amount or 8, 5, 12)), 300, p, p)

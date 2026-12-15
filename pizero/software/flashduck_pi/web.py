@@ -21,13 +21,13 @@ LABELS = {
     "walk": "歩く", "turn": "回る", "jump": "ジャンプ", "swing": "ゆらゆら", "updown": "屈伸",
     "sit": "すわる", "home": "ホーム", "bend": "かたむく", "shake_leg": "足ふり",
     "moonwalk": "ムーンウォーク", "head_turn": "首を向ける", "head_shake": "首ふり",
-    "look_around": "見まわす", "mouth_open": "口をあける", "mouth_close": "口をとじる",
+    "look_around": "見まわす",
     "talk": "しゃべる", "laugh": "笑う", "sing": "うたう", "think": "考える", "happy": "よろこぶ",
-    "sleepy": "ねむい", "yawn": "あくび", "quack": "クワッ", "chatter": "パクパク",
+    "sleepy": "ねむい", "yawn": "あくび", "quack": "クワッ", "chatter": "ぺちゃくちゃ",
     "curious": "首をかしげる", "preen": "毛づくろい", "happy_waddle": "よちよち",
     "stretch": "のび", "dance": "ダンス", "peck": "ついばむ",
 }
-JOINT_JA = ["左脚", "右脚", "左足", "右足", "首", "口"]
+JOINT_JA = ["左脚", "右脚", "左足", "右足", "首"]
 
 PAGE = """<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -58,7 +58,7 @@ input[type=range]{width:100%}label{font-size:14px}
 <span></span><button data-d="1,-1">後ろ</button><span></span></div>
 <h2>動作</h2><div class="grid" id="acts"></div>
 <h2>調整（トリム）</h2><div id="joints"></div>
-<button id="neutral" style="width:100%;margin-top:8px">ホーン取付用の中立位置（脚・足90° / 首135° / 口45°）</button>
+<button id="neutral" style="width:100%;margin-top:8px">ホーン取付用の中立位置（脚・足90° / 首135°）</button>
 <h2>歩き方</h2><div class="gait" id="gait"></div>
 <button id="save" style="width:100%;margin-top:12px">設定を保存</button>
 <script>

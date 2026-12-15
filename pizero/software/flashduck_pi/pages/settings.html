@@ -45,6 +45,14 @@ form{display:grid;gap:10px}.row{display:flex;gap:8px}.row>*{flex:1}
 <p class="mut" style="margin:0">追加しても、今の接続はそのままです。次に起動したとき、またはその Wi-Fi の近くに行ったときに使われます。</p>
 </form></div>
 
+<h2>サウンド（ロボットの声）</h2>
+<div class="card" style="display:grid;gap:10px">
+<label class="row" style="align-items:center"><span>動作に合わせて鳴く</span><input type="checkbox" id="sndOn" style="width:auto;flex:0 0 auto;transform:scale(1.4)"></label>
+<label>音量 <span id="volV" class="mut"></span><input type="range" id="vol" min="0" max="100" step="5" style="padding:0"></label>
+<div id="moods" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;white-space:nowrap;font-size:15px"></div>
+<p class="mut" id="sndNote" style="margin:0">ボタンで試し鳴らしできます。毎回少しずつ違う声になります。</p>
+</div>
+
 <h2>Wi-Fi 設定の保護</h2>
 <div class="card"><ul id="guard"><li class="mut">読み込み中…</li></ul>
 <div class="row" style="margin-top:10px"><button id="backup">今すぐバックアップ</button></div></div>
@@ -104,6 +112,17 @@ const power=w=>{if(!confirm(w==='poweroff'?'シャットダウンしますか？
 $('reboot').addEventListener('click',()=>power('reboot'));
 $('poweroff').addEventListener('click',()=>power('poweroff'));
 
-loadNet().catch(()=>{});loadGuard().catch(()=>{});
+function loadSound(){return fetch('/api/sound').then(r=>r.json()).then(d=>{
+  $('sndOn').checked=d.enabled;$('vol').value=d.volume;$('volV').textContent=d.volume;
+  $('moods').innerHTML=d.moods.map(m=>`<button data-m="${esc(m.id)}">${esc(m.label)}</button>`).join('');
+  if(!d.speaker)$('sndNote').textContent='スピーカー（I2S アンプ）が見つかりません。配線と config.txt の googlevoicehat の設定を確認してください。';
+})}
+const saveSound=b=>fetch('/api/sound',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+$('sndOn').addEventListener('change',e=>saveSound({enabled:e.target.checked}));
+$('vol').addEventListener('input',e=>$('volV').textContent=e.target.value);
+$('vol').addEventListener('change',e=>saveSound({volume:+e.target.value}).then(()=>api('/api/sound/play',{mood:'blip'}).catch(()=>{})));
+$('moods').addEventListener('click',e=>{const m=e.target.dataset.m;if(m)api('/api/sound/play',{mood:m}).catch(()=>{})});
+
+loadNet().catch(()=>{});loadGuard().catch(()=>{});loadSound().catch(()=>{});
 }
 </script></body></html>

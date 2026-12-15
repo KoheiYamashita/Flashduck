@@ -38,9 +38,10 @@ class Request:
 
 
 class Controller:
-    def __init__(self, duck: Flashduck, settings: Settings):
+    def __init__(self, duck: Flashduck, settings: Settings, voice=None):
         self.duck = duck
         self.settings = settings
+        self.voice = voice  # flashduck_pi.sound.Voice, or None for silence
         self.q: queue.Queue[Request] = queue.Queue(maxsize=10)
         self.busy = False
         self.current = ""
@@ -79,6 +80,8 @@ class Controller:
             except queue.Empty:
                 break
         self.duck.request_stop()
+        if self.voice:
+            self.voice.stop()
         self.q.put(Request("home"))
 
     def jog(self, joint: int, angle: int) -> None:
@@ -115,6 +118,8 @@ class Controller:
                 continue
             self.busy, self.current = True, req.name
             self.duck.clear_stop()
+            if self.voice:
+                self.voice.for_action(req.name)
             try:
                 self._do(req)
                 if req.name not in _NO_HOME and not self.duck.stop_event.is_set():
@@ -143,6 +148,8 @@ class Controller:
         if kind == "look":
             self.duck.idle_look(random.choice([-15, -8, 8, 15]), 1, 5, 600, 220, 220)
         elif kind == "quack":
+            if self.voice:
+                self.voice.say("chatter" if random.random() < 0.5 else "quack")
             self.duck.idle_look(0, 2, 7, 300, 240, 240)
         self.next_idle = time.monotonic() + 8 + random.random() * 8
 

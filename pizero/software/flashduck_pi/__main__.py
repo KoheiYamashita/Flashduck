@@ -48,8 +48,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.cmd == "serve":
+            from .sound import Voice
             from .web import serve
-            ctrl = Controller(duck, settings)
+            ctrl = Controller(duck, settings, Voice(settings, dry=args.sim))
             print(f"Flashduck web console: http://<this-pi>:{args.port}")
             serve(ctrl, port=args.port, simulate=args.sim)
         elif args.cmd == "neutral":
@@ -72,7 +73,8 @@ def main(argv: list[str] | None = None) -> int:
                 duck.move_servos(500, t)
                 time.sleep(0.3)
         elif args.cmd == "action":
-            ctrl = Controller(duck, settings)
+            from .sound import Voice
+            ctrl = Controller(duck, settings, Voice(settings, dry=args.sim))
             time.sleep(0.2)
             ctrl.queue(args.name, args.steps, 1000, args.direction)
             time.sleep(0.5)

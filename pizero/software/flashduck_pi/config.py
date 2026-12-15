@@ -80,6 +80,10 @@ class Settings:
     pulse_max_us: int = 2500
     speed_limit: int = SERVO_LIMIT_DEFAULT
     idle_gestures: bool = True
+    # Robot voice (chirps on the I2S speaker). Volume 0-100.
+    sound_enabled: bool = True
+    sound_volume: int = 70
+    sound_device: str = "plughw:CARD=sndrpigooglevoi"
     gait: Gait = field(default_factory=Gait)
 
     @classmethod

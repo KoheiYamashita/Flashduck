@@ -9,8 +9,9 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .config import JOINT_NAMES, NEUTRAL_POSE, Gait
+from .config import JOINT_NAMES, NEUTRAL_POSE, Gait, clamp
 from .controller import ACTIONS, Controller
+from .sound import MOOD_LABELS, MOODS, speaker_present
 from .system import System, SystemError_
 from .terminal import accept_key, login_user_ok, serve_terminal
 
@@ -151,6 +152,13 @@ def serve(ctrl: Controller, host: str = "0.0.0.0", port: int = 8080, simulate: b
                 self._sys(system.scan)
             elif path == "/api/system/guard":
                 self._sys(system.guard_status)
+            elif path == "/api/sound":
+                st = ctrl.settings
+                self._json({"enabled": st.sound_enabled, "volume": st.sound_volume,
+                            "speaker": simulate or speaker_present(),
+                            "moods": [{"id": m, "label": MOOD_LABELS[m]} for m in MOODS]})
+            elif path == "/api/sound/last.wav" and ctrl.voice and ctrl.voice.last_wav:
+                self._send(200, ctrl.voice.last_wav, "audio/wav")
             elif path == "/ws/terminal":
                 self._terminal()
             else:
@@ -200,6 +208,16 @@ def serve(ctrl: Controller, host: str = "0.0.0.0", port: int = 8080, simulate: b
                 cur.update({k: int(v) for k, v in body.items() if k in Gait.__annotations__})
             elif p == "/api/save":
                 ctrl.settings.save()
+            elif p == "/api/sound":
+                st = ctrl.settings
+                if "enabled" in body:
+                    st.sound_enabled = bool(body["enabled"])
+                if "volume" in body:
+                    st.sound_volume = int(clamp(int(body["volume"]), 0, 100))
+                st.save()
+            elif p == "/api/sound/play":
+                if not (ctrl.voice and ctrl.voice.say(str(body.get("mood", "")), force=True)):
+                    return self._json({"ok": False, "error": "鳴らせませんでした"}, 400)
             elif p == "/api/system/wifi/add":
                 return self._sys(system.add_network, str(body.get("ssid", "")), str(body.get("psk", "")))
             elif p == "/api/system/wifi/delete":

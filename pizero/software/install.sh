@@ -17,7 +17,7 @@ sed -i 's/^dtparam=audio=on/#dtparam=audio=on/' "$CONFIG"
 
 echo "== packages =="
 apt-get update -y
-apt-get install -y python3-smbus2 i2c-tools alsa-utils || apt-get install -y python3-pip i2c-tools alsa-utils
+apt-get install -y python3-smbus2 python3-pil v4l-utils i2c-tools alsa-utils || apt-get install -y python3-pip python3-pil v4l-utils i2c-tools alsa-utils
 python3 -c 'import smbus2' 2>/dev/null || pip3 install --break-system-packages smbus2
 
 echo "== software =="
@@ -25,7 +25,7 @@ mkdir -p /opt/flashduck
 cp -r "$HERE/flashduck_pi" /opt/flashduck/
 chown -R "$USER_NAME" /opt/flashduck
 sed "s/^User=.*/User=$USER_NAME/" "$HERE/systemd/flashduck.service" > /etc/systemd/system/flashduck.service
-usermod -aG i2c "$USER_NAME"
+for g in i2c audio video; do getent group "$g" >/dev/null && usermod -aG "$g" "$USER_NAME"; done
 
 echo "== Wi-Fi settings guard and web settings page =="
 if [ -d "$HERE/../image/netguard" ]; then

@@ -84,6 +84,14 @@ class Settings:
     sound_enabled: bool = True
     sound_volume: int = 70
     sound_device: str = "plughw:CARD=sndrpigooglevoi"
+    # USB UVC camera (M5Stack AtomS3R-CAM). "auto" picks the first USB capture node.
+    camera_enabled: bool = True
+    camera_device: str = "auto"
+    camera_width: int = 640
+    camera_height: int = 480
+    camera_fps: int = 15
+    camera_rotate: int = 0
+    camera_mirror: bool = False
     gait: Gait = field(default_factory=Gait)
 
     @classmethod

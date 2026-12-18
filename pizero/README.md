@@ -81,6 +81,39 @@ python3 hardware/tools/make_pizero_3mf.py ダウンロードした.zip flashduck
 
 外装・首とぶつからないこと、外装を上からかぶせられることは 3D データで確認済みです。サーボ穴は 25.7 × 13.5 mm（取り付け穴間隔 28.2 mm）で、MG90S（22.8 × 12.2 mm）がそのまま入ります。
 
+## 丸い頭に AtomS3R-CAM を付ける場合
+
+丸い一つ目の頭では、Pi 用カメラの代わりに M5Stack AtomS3R-CAM を USB カメラとして載せられます。**CAD 上で干渉を確認しただけで、実機ではまだ試していません。**
+
+![AtomS3R-CAM の配置](hardware/images/round_head_atomcam_internals.png)
+
+印刷するのは次の 2 つで、標準の `round_head_deck` と `round_head_cam_mic_frame` の代わりに使います。ほかの部品は標準の丸い頭と同じです（STL は `hardware/stl/round_head_atomcam/`）。
+
+- `round_head_deck.stl`：棚。サポート不要
+- `round_head_atom_mic_frame.stl`：カメラ・マイク枠。STL の向きのまま印刷し、足・アンプ板・固定アームの下だけサポートを付ける
+
+組み立て：枠を棚の下から M2×6 ネジ 2 本で留め、AtomS3R-CAM を USB-C を下にして前から押し込みます（左右のアームで固定）。アンプは枠の右側の板に、端子台を下にして厚さ約 1 mm の両面テープで貼ります。リセットボタンは取り付けると押せないので、ファームの書き換えは先に済ませてください。
+
+配線：AtomS3R-CAM の USB-C を Pi の USB データ端子（micro-USB OTG。PWR IN ではない方）につなぎます。データ用の端子はこの 1 つだけです。プラグは次の大きさで設計しています。
+
+- USB-C 側：ケーブルが後ろへ出る L 字型。幅 12 × 厚さ 7 mm、本体の下に出る長さ 8 mm 以内
+- Pi 側：厚さ 5 mm 以内の L 字型（棚との隙間が狭く、普通のプラグは入らない可能性が高い）
+
+Pi 側のプラグが入らないときは、Pi の裏の D+／D− パッドに直接はんだ付けする方法もあります（5V と GND も必要）。パッドの位置は [Raspberry Pi の公式資料](https://www.raspberrypi.com/documentation/computers/zero.html)で確認してください。
+
+確認：AtomS3R-CAM の工場出荷ファームは USB カメラ（UVC）に対応しています。USB でつながっていれば、Web コンソールの操作画面の上にカメラ映像（MJPEG ストリーム）が表示され、一時停止・90° 回転・左右反転・静止画保存ができます（設定画面で表示のオン／オフ・解像度・fps も変更可）。
+
+```bash
+lsusb                        # AtomS3R-CAM が USB 機器として見えるか
+v4l2-ctl --list-devices      # /dev/video* が出るか（なければ sudo apt install v4l-utils）
+```
+
+STL の作り直しと干渉チェック：
+
+```bash
+python3 hardware/tools/make_round_head.py --camera atoms3r-cam --check --stl-dir hardware/stl/round_head_atomcam
+```
+
 ## 配線
 
 Pi はピンヘッダーを付けず、線を直接はんだ付けします（棚の下にヘッダーの高さが入らないため）。
@@ -161,6 +194,7 @@ sudo reboot
 
 再起動後、同じ Wi-Fi のスマホで `http://<Piのホスト名>.local:8080` を開くと Web コンソールが出ます。
 
+- カメラ映像：AtomS3R-CAM などの USB カメラ（UVC）がつながっていると自動で表示（一時停止・回転・左右反転・写真保存。画面を開いている間だけ起動）
 - 移動ボタン：押している間だけ前後・左右回りに歩く
 - 動作ボタン：歩く、ジャンプ、首ふり、クワッ、ダンスなど 28 種（口の動作は首の小さな振りで表現）
 - トリム：関節ごとに ±1° ずつ補正。「設定を保存」で config.json に書き込み

@@ -53,6 +53,21 @@ form{display:grid;gap:10px}.row{display:flex;gap:8px}.row>*{flex:1}
 <p class="mut" id="sndNote" style="margin:0">ボタンで試し鳴らしできます。毎回少しずつ違う声になります。</p>
 </div>
 
+<h2>カメラ（AtomS3R-CAM）</h2>
+<div class="card" style="display:grid;gap:10px">
+<label class="row" style="align-items:center"><span>操作画面にカメラ映像を表示</span><input type="checkbox" id="camOn" style="width:auto;flex:0 0 auto;transform:scale(1.4)"></label>
+<label>デバイス<select id="camDev"><option value="auto">自動（USB カメラ優先）</option></select></label>
+<div class="row">
+<label>解像度<select id="camRes"><option value="640x480">640 × 480 (VGA)</option><option value="320x240">320 × 240 (QVGA)</option></select></label>
+<label>フレームレート<select id="camFps"><option value="5">5 fps</option><option value="10">10 fps</option><option value="15">15 fps</option><option value="20">20 fps</option><option value="30">30 fps</option></select></label>
+</div>
+<div class="row">
+<label>向き（回転）<select id="camRot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+<label class="row" style="align-items:center;padding-top:22px"><span>左右反転</span><input type="checkbox" id="camMir" style="width:auto;flex:0 0 auto;transform:scale(1.4)"></label>
+</div>
+<p class="mut" id="camNote" style="margin:0">画面を開いている間だけカメラを起動します。</p>
+</div>
+
 <h2>Wi-Fi 設定の保護</h2>
 <div class="card"><ul id="guard"><li class="mut">読み込み中…</li></ul>
 <div class="row" style="margin-top:10px"><button id="backup">今すぐバックアップ</button></div></div>
@@ -123,6 +138,31 @@ $('vol').addEventListener('input',e=>$('volV').textContent=e.target.value);
 $('vol').addEventListener('change',e=>saveSound({volume:+e.target.value}).then(()=>api('/api/sound/play',{mood:'blip'}).catch(()=>{})));
 $('moods').addEventListener('click',e=>{const m=e.target.dataset.m;if(m)api('/api/sound/play',{mood:m}).catch(()=>{})});
 
-loadNet().catch(()=>{});loadGuard().catch(()=>{});loadSound().catch(()=>{});
+function renderCamStatus(c){
+  const list=[`<option value="auto">自動（USB カメラ優先）</option>`].concat((c.devices||[]).map(d=>
+    `<option value="${esc(d.device)}">${esc(d.name)} (${esc(d.device)} / ${esc((d.formats||[]).join(','))})</option>`));
+  $('camDev').innerHTML=list.join('');
+  $('camDev').value=list.some(o=>o.includes(`value="${esc(c.device)}"`))?c.device:'auto';
+  $('camOn').checked=c.enabled;
+  const res=`${c.width}x${c.height}`;
+  if(![...$('camRes').options].some(o=>o.value===res))$('camRes').add(new Option(`${c.width} × ${c.height}`,res));
+  $('camRes').value=res;
+  $('camFps').value=String(c.fps);
+  $('camRot').value=String(c.rotate||0);
+  $('camMir').checked=!!c.mirror;
+  $('camNote').textContent=!c.available?'USB カメラが見つかりません。AtomS3R-CAM を Pi の USB データ端子（OTG）につないでいるか確認してください。'
+    :c.error?`エラー: ${c.error}`
+    :`検出: ${(c.devices||[]).map(d=>`${d.name} (${d.device})`).join(', ')}${c.resolution?` / 現在 ${c.resolution}`:''}`;
+}
+function loadCamera(){return fetch('/api/camera').then(r=>r.json()).then(renderCamStatus)}
+const saveCam=b=>api('/api/camera',b).then(c=>{renderCamStatus(c);say('カメラ設定を保存しました')}).catch(()=>{});
+$('camOn').addEventListener('change',e=>saveCam({enabled:e.target.checked}));
+$('camDev').addEventListener('change',e=>saveCam({device:e.target.value}));
+$('camRes').addEventListener('change',e=>{const [w,h]=e.target.value.split('x').map(Number);saveCam({width:w,height:h})});
+$('camFps').addEventListener('change',e=>saveCam({fps:+e.target.value}));
+$('camRot').addEventListener('change',e=>saveCam({rotate:+e.target.value}));
+$('camMir').addEventListener('change',e=>saveCam({mirror:e.target.checked}));
+
+loadNet().catch(()=>{});loadGuard().catch(()=>{});loadSound().catch(()=>{});loadCamera().catch(()=>{});
 }
 </script></body></html>

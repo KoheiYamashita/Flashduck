@@ -8,7 +8,7 @@ printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
 chmod +x /usr/sbin/policy-rc.d
 
 apt-get update
-apt-get install -y --no-install-recommends python3-smbus2 i2c-tools alsa-utils avahi-daemon
+apt-get install -y --no-install-recommends python3-smbus2 python3-pil v4l-utils i2c-tools alsa-utils avahi-daemon
 
 # Service account for the controller (no login).
 id flashduck >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/flashduck \
